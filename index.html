@@ -13,17 +13,26 @@
    PICTURE: il foglio preventivo dal vivo, grande, che si aggiorna a ogni scelta
    COLOUR and TYPE: bianco, nero inchiostro, rosso #c8102e come unico accento; Schibsted Grotesk
    LAYOUT: due colonne (scelte | foglio), sotto 900px il foglio segue le scelte */
-:root{color-scheme:light dark;--bg:light-dark(#f2f0ed,#121111);--panel:light-dark(#fff,#1d1c1b);--ink:light-dark(#141414,#f1efec);--mute:light-dark(#6b6865,#a5a19c);--line:light-dark(#dcd8d3,#33302e);--red:#c8102e;--redsoft:light-dark(#fbe9ec,#3a1419)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f4f2ef;--panel:#fff;--ink:#141414;--mute:#6f6a65;--line:#e2ded9;--red:#c8102e;--redsoft:#fbe9ec}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-header{background:#111;color:#fff;padding:18px max(4vw,16px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:4px solid var(--red)}
-header h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.05;font-weight:700}
-header span{color:#bbb;font-size:14px}
+header{background:#0f0f0f;color:#fff;padding:16px max(4vw,16px);display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:4px solid var(--red)}
+header h1{margin:0;font-size:13px;line-height:1.3;font-weight:500;color:#bdb9b4;text-align:right}
+body{padding-bottom:96px}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;padding:24px max(4vw,16px) 48px;max-width:1280px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
-.card h2{font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card{background:var(--panel);border:0;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 2px #0000000d}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.num{width:26px;height:26px;border-radius:13px;background:var(--red);color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-right:10px;flex:none}
+.h2l{display:flex;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{background:var(--bg);border:0;font-size:15px}.seg button.on{background:#0f0f0f;color:#fff;font-weight:700}
+.step{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:10px;padding:4px}
+.step button{width:44px;height:44px;padding:0;border:0;background:#fff;font-size:22px;line-height:1}.step span{font-size:15px;text-align:center}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0f0f0f;color:#fff;padding:12px max(4vw,16px) calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+.bar .bt{flex:1}.bar small{display:block;font-size:12px;color:#bdb9b4}.bar b{font-size:26px;font-weight:800;white-space:nowrap}
+.bar button{border:0;background:var(--red);color:#fff;font-weight:700;font-size:17px;border-radius:12px;padding:0 26px;height:52px}
+.prev{font-size:13px;color:var(--mute);margin:16px 0 8px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
@@ -61,18 +70,19 @@ button{font:inherit;font-weight:500;border-radius:8px;min-height:44px;padding:10
 .ar b{font-size:16px}.ar .m{font-size:13px;color:var(--mute)}.ar .tt{font-weight:700;white-space:nowrap;text-align:right}
 .ar .bt{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.ar .bt button{min-height:38px;padding:6px 12px;font-size:14px}
 #imgbox{position:fixed;inset:0;background:#000c;z-index:50;overflow:auto;padding:16px}.ib{max-width:620px;margin:0 auto;background:var(--panel);border-radius:10px;padding:16px}.ib img{width:100%;display:block;border:1px solid var(--line);margin:10px 0;-webkit-touch-callout:default}.ib button{width:100%}
-@media print{@page{size:A4;margin:10mm}html,body{background:#fff;margin:0}header,footer,#imgbox,.actions,#msg,#arch,main>section:first-child{display:none!important}main{display:block;padding:0;max-width:none;margin:0}.sheet{box-shadow:none;padding:0;border-radius:0;width:190mm;zoom:var(--pz,1);break-inside:avoid;page-break-inside:avoid;overflow:hidden}}
+@media print{@page{size:A4;margin:10mm}html,body{background:#fff;margin:0;padding:0!important}header,footer,#imgbox,.actions,#msg,#arch,.bar,.prev,main>section:first-child{display:none!important}main{display:block;padding:0;max-width:none;margin:0}.sheet{box-shadow:none;padding:0;border-radius:0;width:190mm;zoom:var(--pz,1);break-inside:avoid;page-break-inside:avoid;overflow:hidden}}
 footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
 </style>
 </head>
 <body>
-<header><img id="lg" alt="Bellezza Studio" style="height:40px;width:auto;align-self:center"><h1>Preventivi Extension</h1><span>Bellezza Studio · listino rivendita Hairdreams, edizione 01.09.2026</span></header>
+<header><img id="lg" alt="Bellezza Studio" style="height:34px;width:auto"><h1>Preventivi<br>Extension</h1></header>
 <main>
 <section>
   <div class="card">
-    <h2>Cliente</h2>
-    <label for="sd">Sede Bellezza Studio</label>
-    <select id="sd"><option value="">Scegli la sede…</option><option>Rovereto</option><option>Trento</option><option>Milano</option></select>
+    <h2><span class="h2l"><span class="num">1</span>Cliente</span></h2>
+    <label>Sede Bellezza Studio</label>
+    <div class="seg" id="sdb"><button type="button" data-s="Rovereto">Rovereto</button><button type="button" data-s="Trento">Trento</button><button type="button" data-s="Milano">Milano</button></div>
+    <select id="sd" hidden><option value="">Scegli la sede…</option><option>Rovereto</option><option>Trento</option><option>Milano</option></select>
     <label for="cn">Nome e cognome (come va scritto nel preventivo)</label>
     <input id="cn" autocomplete="off" placeholder="es. Rossi Maria">
     <div class="row">
@@ -81,9 +91,9 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
     </div>
   </div>
   <div id="items"></div>
-  <button class="ghost" id="add" type="button">+ Aggiungi un altro prodotto</button>
+  <button class="ghost" id="add" type="button">+ Aggiungi un altro colore o prodotto</button>
   <div class="card" style="margin-top:16px">
-    <h2>Extra e condizioni</h2>
+    <h2><span class="h2l"><span class="num">3</span>Extra e note</span></h2>
     <p class="hint" style="margin-top:0">Spedizione € 19,82 sempre inclusa in ogni preventivo.</p>
     <div class="row">
       <div><label for="exd">Servizio extra (facoltativo)</label><input id="exd" placeholder="es. Tonalizzato su misura"></div>
@@ -95,9 +105,10 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
   </div>
 </section>
 <section>
+  <p class="prev">Anteprima del preventivo</p>
   <div class="sheet" id="sheet"></div>
   <div class="actions">
-    <button class="primary" id="prt" type="button" hidden>Stampa</button>
+    <button id="prt" type="button" hidden>Stampa</button>
     <button id="pdf" type="button">Scarica PDF</button>
     <button id="copy" type="button">Copia testo per WhatsApp</button>
     <button id="reset" type="button">Nuovo preventivo</button>
@@ -114,6 +125,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
   </div>
 </section>
 </main>
+<div class="bar"><div class="bt"><small>Totale</small><b id="btot">€ 0,00</b></div><button id="bbtn" type="button">Stampa</button></div>
 <div id="imgbox" hidden><div class="ib"><p><b>Preventivo pronto</b><br>Tieni premuto sull'immagine e scegli <b>Salva</b> o <b>Condividi</b> per mandarla su WhatsApp.</p><img id="qimg" alt="Preventivo"><button id="ibx" type="button">Chiudi</button></div></div>
 <footer>Prezzo cliente = listino rivendita + IVA 22% + spedizione, secondo le regole interne Bellezza Studio. Combinazioni non presenti a listino vanno chieste in direzione.</footer>
 <script>
@@ -176,7 +188,7 @@ function renderItems(){
     else if(p.u==='c'&&r.q%25)w=`<div class="warn">Le ciocche si ordinano in mazzetti da 25: ${r.q} non è un multiplo di 25.</div>`;
     else if(p.u==='q'&&r.singles%6)w=`<div class="warn">Quantità non a confezioni intere (1 confezione = 3 panini): verifica il minimo d'ordine.</div>`;
     return `<div class="card" data-k="${it.k}">
-     <h2>Prodotto ${n+1}${items.length>1?`<button class="x" data-del="${it.k}" type="button">Rimuovi</button>`:''}</h2>
+     <h2><span class="h2l"><span class="num">2</span>Prodotto${items.length>1?' '+(n+1):''}</span>${items.length>1?`<button class="x" data-del="${it.k}" type="button">Rimuovi</button>`:''}</h2>
      <div class="row">
       ${fld('Tipologia','cat',CATS.map(c=>[c,c]),p.cat)}
       ${fld('Linea','id',C.filter(c=>c.cat===p.cat).map(c=>[c.id,c.line]),it.id)}
@@ -187,7 +199,7 @@ function renderItems(){
      </div>
      <div class="row">
       <div><label>Codice colore</label><input data-f="col" value="${esc(it.col)}" placeholder="es. 47 oppure 2719 (RS08AS)"></div>
-      ${p.u==='c'?`<div><label>Mazzetti da 25</label><select data-f="qty">${Array.from({length:16},(_,i)=>(i+1)*25).map(q=>`<option value="${q}"${q==it.qty?' selected':''}>${mzs(q)}</option>`).join('')}</select></div>`:`<div><label>Quantità</label><input data-f="qty" type="number" min="1" step="1" inputmode="numeric" value="${esc(it.qty)}"></div>`}
+      ${p.u==='c'?`<div style="grid-column:1/-1"><label>Mazzetti da 25</label><div class="step"><button type="button" data-step="-1" aria-label="Un mazzetto in meno">−</button><span><b>${it.qty/25} ${it.qty==25?'mazzetto':'mazzetti'}</b> · ${it.qty} ciocche</span><button type="button" data-step="1" aria-label="Un mazzetto in più">+</button></div></div>`:`<div><label>Quantità</label><input data-f="qty" type="number" min="1" step="1" inputmode="numeric" value="${esc(it.qty)}"></div>`}
       ${U[p.u].length>1?fld('Unità','unit',U[p.u].map((u,i)=>[i,u[0]]),it.unit):''}
      </div>
      <p class="hint">${esc(conv(r))}${r.pu!=null?' · listino '+esc(eur(r.pu))+(p.u==='c'?' a ciocca':' a tape singola'):''}</p>${p.u==='q'?`<p class="hint">Nel preventivo comparirà la nota informativa su smontaggio, pulizia e sostituzione adesivo (€ 15,00 a panino), non inclusa nel totale.</p>`:''}<div class="wbox">${w}</div></div>`;
@@ -261,7 +273,9 @@ function renderSheet(){
   $('sheet').innerHTML=h;return t;
 }
 function save(){try{localStorage.setItem('bs-prev',JSON.stringify({items,uid,qid,sd:$('sd').value,f:['cn','cp','ce','exd','exa','nt'].map(i=>$(i).value)}))}catch(e){}}
-function refresh(full){if(full)renderItems();renderSheet();save()}
+function refresh(full){if(full)renderItems();const t=renderSheet();save();
+  document.querySelectorAll('#sdb [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===$('sd').value));
+  $('btot').textContent=t&&t.ok?eur(t.tot):'—'}
 $('items').addEventListener('change',e=>{
   const f=e.target.dataset.f,card=e.target.closest('[data-k]');if(!f||!card||f==='col'||(f==='qty'&&e.target.tagName!=='SELECT'))return;
   const it=items.find(x=>x.k==card.dataset.k);
@@ -277,11 +291,13 @@ $('items').addEventListener('input',e=>{
   if(f==='qty')card.querySelector('.wbox').innerHTML=warnHtml(it);
   refresh(false);
 });
-$('items').addEventListener('click',e=>{const k=e.target.dataset.del;if(k){items=items.filter(x=>x.k!=k);refresh(true)}});
-$('add').onclick=()=>{items.push(newItem());refresh(true)};
+$('items').addEventListener('click',e=>{const k=e.target.dataset.del;if(k){items=items.filter(x=>x.k!=k);refresh(true);return}
+  const st=e.target.closest('[data-step]');if(st){const card=st.closest('[data-k]'),it=items.find(x=>x.k==card.dataset.k);it.qty=Math.min(400,Math.max(25,(+it.qty||25)+25*(+st.dataset.step)));refresh(true)}});
+$('sdb').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;$('sd').value=b.dataset.s;refresh(false)});
+$('add').onclick=()=>{const last=items[items.length-1],n=newItem();if(last){n.id=last.id;n.fam=last.fam;n.len=last.len;n.unit=last.unit;n.qty=last.qty}items.push(n);refresh(true)};
 ['cn','cp','ce','exd','exa','nt','sd'].forEach(i=>$(i).addEventListener('input',()=>refresh(false)));$('sd').addEventListener('change',()=>refresh(false));
 $('reset').onclick=()=>{qid=null;['cn','cp','ce','exd','exa','nt'].forEach(i=>$(i).value='');items=[newItem()];refresh(true);say('Pronto per un nuovo preventivo.')};
-function say(s,bad){$('msg').textContent=s;$('msg').style.color=bad?'var(--red)':'var(--mute)'}
+function say(s,bad){$('msg').textContent=s;$('msg').style.color=bad?'var(--red)':'var(--mute)';if(bad)$('msg').scrollIntoView({block:'center',behavior:'smooth'})}
 function check(){const t=totals();if(!$('sd').value){say('Scegli la sede.',1);return null}if(!$('cn').value.trim()){say('Inserisci il nome della cliente.',1);return null}if(!t.ok){say('Completa i prodotti prima di creare il preventivo.',1);return null}return t}
 function waText(t){
   const L=[`*Preventivo Bellezza Studio${$('sd').value?' – '+$('sd').value:''}* – ${today()}`,`Cliente: ${$('cn').value.trim()}`,''];
@@ -294,9 +310,16 @@ function waText(t){
   return L.join('\n');
 }
 $('copy').onclick=async()=>{const t=check();if(!t)return;let ok=false;try{await navigator.clipboard.writeText(waText(t));ok=true}catch(e){}
-  const sv=await archiveSave(t);say(ok?'Testo copiato: incollalo nella chat WhatsApp.'+(sv&&owner?' Salvato in archivio.':''):'Copia non riuscita su questo dispositivo: usa il PDF.',!ok)};
+  const sv=await archiveSave(t,'copiato');say(ok?'Testo copiato: incollalo nella chat WhatsApp.'+(sv&&owner?' Salvato in archivio.':''):'Copia non riuscita su questo dispositivo: usa il PDF.',!ok)};
 // ---- archivio (db): ogni utente scrive solo il suo ramo, solo il titolare legge tutto
-async function archiveSave(t){
+function makeRec(t,act){
+  if(!qid){qid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);save()}
+  return{id:qid,ts:Date.now(),date:today(),scad:romeDate(VALID),azione:act||'',sede:$('sd').value,cliente:$('cn').value.trim(),tel:$('cp').value.trim(),email:$('ce').value.trim(),
+    righe:groups(t).map(g=>({title:g.title,lines:g.lines,net:g.net})),imponibile:t.net,iva:t.vat,sped:t.ship,totale:t.tot,acconto:t.dep,saldo:t.bal,
+    extra:{d:$('exd').value,a:$('exa').value},note:$('nt').value,items:JSON.parse(JSON.stringify(items))};
+}
+async function archiveSave(t,act){
+  if(!inClaude){try{const r=await fetch('/api/preventivi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rec:makeRec(t,act)})});return r.ok}catch(e){return false}}
   if(!db||!me)return false;
   try{
     if(!qid){qid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);save()}
@@ -377,9 +400,10 @@ function layPdf(t,k){
   return{doc:d,fit:sy+sp(4.5)<=281};
 }
 let dl=null;const inClaude=!!(window.claude&&window.claude.use);
-if(!inClaude){$('prt').hidden=false}else{$('pdf').classList.add('primary')}
+if(!inClaude){$('prt').hidden=true}else{$('bbtn').textContent='Scarica PDF';$('pdf').hidden=true}
+$('bbtn').onclick=()=>{(inClaude?$('pdf'):$('prt')).click()};
 
-$('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t);
+$('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t,'stampato');
   // misura il foglio a larghezza A4 e lo rimpicciolisce finché sta in una pagina
   const sh=$('sheet'),mm=96/25.4,old=sh.getAttribute('style')||'';
   sh.style.cssText='width:190mm;padding:0;box-shadow:none;position:absolute;left:-9999px;top:0';document.body.appendChild(sh.cloneNode(true)).id='measure';
@@ -398,7 +422,7 @@ $('ibx').onclick=()=>{$('imgbox').hidden=true};
 $('pdf').onclick=async()=>{
   const t=check();if(!t)return;
   if(!window.jspdf){say('Il generatore PDF non è ancora caricato: riprova tra un attimo.',1);return}
-  archiveSave(t).then(v=>{if(v&&owner)say(($('msg').textContent||'')+' Salvato in archivio.')});
+  archiveSave(t,'scaricato').then(v=>{if(v&&owner)say(($('msg').textContent||'')+' Salvato in archivio.')});
   const doc=buildPdf(t),fn='Preventivo '+$('cn').value.trim().replace(/[\\/:*?"<>|]+/g,'')+'.pdf';
   window.__lastPdf=doc;
   if(!dl){if(inClaude){await showImg()}else{try{doc.save(fn);say('PDF scaricato: '+fn)}catch(e){await showImg()}}return}
