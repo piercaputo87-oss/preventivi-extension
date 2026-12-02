@@ -61,7 +61,7 @@ button{font:inherit;font-weight:500;border-radius:8px;min-height:44px;padding:10
 .ar b{font-size:16px}.ar .m{font-size:13px;color:var(--mute)}.ar .tt{font-weight:700;white-space:nowrap;text-align:right}
 .ar .bt{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.ar .bt button{min-height:38px;padding:6px 12px;font-size:14px}
 #imgbox{position:fixed;inset:0;background:#000c;z-index:50;overflow:auto;padding:16px}.ib{max-width:620px;margin:0 auto;background:var(--panel);border-radius:10px;padding:16px}.ib img{width:100%;display:block;border:1px solid var(--line);margin:10px 0;-webkit-touch-callout:default}.ib button{width:100%}
-@media print{@page{size:A4;margin:12mm}body{background:#fff}header,footer,#imgbox,.actions,#msg,#arch,main>section:first-child{display:none!important}main{display:block;padding:0;max-width:none}.sheet{box-shadow:none;padding:0;border-radius:0}}
+@media print{@page{size:A4;margin:10mm}html,body{background:#fff;margin:0}header,footer,#imgbox,.actions,#msg,#arch,main>section:first-child{display:none!important}main{display:block;padding:0;max-width:none;margin:0}.sheet{box-shadow:none;padding:0;border-radius:0;width:190mm;zoom:var(--pz,1);break-inside:avoid;page-break-inside:avoid;overflow:hidden}}
 footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
 </style>
 </head>
@@ -345,36 +345,46 @@ $('alist').addEventListener('click',async e=>{
 });
 $('aq').addEventListener('input',()=>renderArch());$('asd').addEventListener('change',()=>renderArch());$('arf').onclick=()=>loadArch();
 function buildPdf(t){
-  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=18,R=W-M;
-  const red=[200,16,46];let y=22;
+  // prova scale decrescenti finché tutto sta in una sola pagina A4
+  for(const k of [1,.92,.85,.78,.72,.66,.6,.55,.5]){const r=layPdf(t,k);if(r.fit)return r.doc}
+  return layPdf(t,.5).doc;
+}
+function layPdf(t,k){
+  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=18,R=W-M,red=[200,16,46];
+  const fs=n=>d.setFontSize(n*k),sp=n=>n*k;let y=22;
   d.addImage(LOGO_N,'PNG',M,y-12,50,50*164/560);
   d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(90);d.text('Preventivo',R,y-5,{align:'right'});if($('sd').value)d.text('Sede di '+$('sd').value,R,y-10,{align:'right'});d.text(today(),R,y,{align:'right'});
   y+=4;d.setDrawColor(...red);d.setLineWidth(1);d.line(M,y,R,y);
-  y+=14;d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(22);d.text(d.splitTextToSize($('cn').value.trim(),R-M),M,y);
+  y+=sp(14);d.setTextColor(20);d.setFont('helvetica','bold');fs(22);const nm=d.splitTextToSize($('cn').value.trim(),R-M);d.text(nm,M,y);y+=(nm.length-1)*sp(9);
   const contact=[$('cp').value.trim(),$('ce').value.trim()].filter(Boolean).join('  ·  ');
-  y+=7;d.setFont('helvetica','normal');d.setFontSize(11);d.setTextColor(90);if(contact){d.text(contact,M,y);y+=4}
-  y+=6;
-  const row=(title,lines,amt)=>{d.setDrawColor(220);d.setLineWidth(.3);d.line(M,y,R,y);y+=7;d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(12);
-    const tl=d.splitTextToSize(title,R-M-40);d.text(tl,M,y);d.text(amt,R,y,{align:'right'});y+=tl.length*5.2;
-    d.setFont('helvetica','normal');d.setFontSize(10.5);d.setTextColor(85);lines.forEach(l=>{const s=d.splitTextToSize(l,R-M-40);d.text(s,M,y);y+=s.length*4.8});y+=3};
+  y+=sp(7);d.setFont('helvetica','normal');fs(11);d.setTextColor(90);if(contact){d.text(contact,M,y);y+=sp(4)}
+  y+=sp(6);
+  const row=(title,lines,amt)=>{d.setDrawColor(220);d.setLineWidth(.3);d.line(M,y,R,y);y+=sp(7);d.setTextColor(20);d.setFont('helvetica','bold');fs(12);
+    const tl=d.splitTextToSize(title,R-M-40);d.text(tl,M,y);d.text(amt,R,y,{align:'right'});y+=tl.length*sp(5.2);
+    d.setFont('helvetica','normal');fs(10.5);d.setTextColor(85);lines.forEach(l=>{const s2=d.splitTextToSize(l,R-M-40);d.text(s2,M,y);y+=s2.length*sp(4.8)});y+=sp(3)};
   groups(t).forEach(x=>row(x.title,x.lines,eur(x.net)));
   if(t.ex)row(t.exd||'Servizio extra',[],eur(t.ex));
-  d.setDrawColor(20);d.setLineWidth(.6);d.line(M,y,R,y);y+=8;
-  const line=(a,b,big)=>{d.setFont('helvetica',big?'bold':'normal');d.setFontSize(big?16:11.5);d.setTextColor(20);d.text(a,M,y);if(big)d.setTextColor(...red);d.text(b,R,y,{align:'right'});y+=big?9:6.5};
-  line('Imponibile',eur(t.net));line('IVA 22%',eur(t.vat));if(t.ship)line('Spedizione',eur(t.ship));
-  y+=2;d.setDrawColor(220);d.setLineWidth(.3);d.line(M,y-4,R,y-4);y+=3;line('Totale',eur(t.tot),1);
+  d.setDrawColor(20);d.setLineWidth(.6);d.line(M,y,R,y);y+=sp(8);
+  const line=(a,b,big)=>{d.setFont('helvetica',big?'bold':'normal');fs(big?16:11.5);d.setTextColor(20);d.text(a,M,y);if(big)d.setTextColor(...red);d.text(b,R,y,{align:'right'});y+=sp(big?9:6.5)};
+  line('Imponibile',eur(t.net));line('IVA 22%',eur(t.vat));line('Spedizione',eur(t.ship));
+  y+=sp(2);d.setDrawColor(220);d.setLineWidth(.3);d.line(M,y-sp(4),R,y-sp(4));y+=sp(3);line('Totale',eur(t.tot),1);
   line("Acconto 50% all'ordine",eur(t.dep));line('Saldo a fine lavoro',eur(t.bal));
-  y+=4;d.setFont('helvetica','normal');d.setFontSize(10.5);d.setTextColor(70);allNotes().forEach(n=>{const s=d.splitTextToSize(n,R-M);d.text(s,M,y);y+=s.length*4.8+2});
-  if(y>238){d.addPage();y=20}
-  let sy=Math.max(y+16,246);d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(11);d.text('Per accettazione',M,sy);
-  sy+=16;d.setDrawColor(20);d.setLineWidth(.3);d.line(M,sy,M+50,sy);d.line(M+62,sy,R,sy);
-  d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(90);d.text('Data',M,sy+4.5);d.text('Firma della cliente',M+62,sy+4.5);
-  d.setFontSize(9);d.setTextColor(140);d.text('Bellezza Studio – Extension Hairdreams',W/2,285,{align:'center'});
-  return d;
+  y+=sp(4);d.setFont('helvetica','normal');fs(10.5);d.setTextColor(70);allNotes().forEach(n=>{const s2=d.splitTextToSize(n,R-M);d.text(s2,M,y);y+=s2.length*sp(4.8)+sp(2)});
+  let sy=Math.max(y+sp(14),232);d.setTextColor(20);d.setFont('helvetica','bold');fs(11);d.text('Per accettazione',M,sy);
+  sy+=sp(16);d.setDrawColor(20);d.setLineWidth(.3);d.line(M,sy,M+50,sy);d.line(M+62,sy,R,sy);
+  d.setFont('helvetica','normal');fs(9.5);d.setTextColor(90);d.text('Data',M,sy+sp(4.5));d.text('Firma della cliente',M+62,sy+sp(4.5));
+  d.setFontSize(9);d.setTextColor(140);d.text('Bellezza Studio – Extension Hairdreams',W/2,287,{align:'center'});
+  return{doc:d,fit:sy+sp(4.5)<=281};
 }
 let dl=null;const inClaude=!!(window.claude&&window.claude.use);
 if(!inClaude){$('prt').hidden=false}
-$('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t);window.print()};
+$('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t);
+  // misura il foglio a larghezza A4 e lo rimpicciolisce finché sta in una pagina
+  const sh=$('sheet'),mm=96/25.4,old=sh.getAttribute('style')||'';
+  sh.style.cssText='width:190mm;padding:0;box-shadow:none;position:absolute;left:-9999px;top:0';document.body.appendChild(sh.cloneNode(true)).id='measure';
+  const m=$('measure'),h=m.scrollHeight;m.remove();sh.setAttribute('style',old);
+  document.documentElement.style.setProperty('--pz',String(Math.max(.4,Math.min(1,(250*mm)/h)).toFixed(3)));
+  window.print()};
 // alternativa al PDF dove il download non è permesso: immagine del preventivo da salvare/condividere
 async function showImg(){
   if(!window.html2canvas){say('Download non disponibile qui: usa “Copia testo per WhatsApp”.',1);return}
