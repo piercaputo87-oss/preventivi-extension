@@ -69,8 +69,9 @@ button{font:inherit;font-weight:500;border-radius:8px;min-height:44px;padding:10
 .alist{margin-top:12px}.ar{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
 .ar b{font-size:16px}.ar .m{font-size:13px;color:var(--mute)}.ar .tt{font-weight:700;white-space:nowrap;text-align:right}
 .ar .bt{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.ar .bt button{min-height:38px;padding:6px 12px;font-size:14px}
+#pvbox{position:fixed;inset:0;background:#000c;z-index:60;overflow:auto;padding:16px}#pvbox .sheet{margin:8px 0}#psheet{display:none}
 #imgbox{position:fixed;inset:0;background:#000c;z-index:50;overflow:auto;padding:16px}.ib{max-width:620px;margin:0 auto;background:var(--panel);border-radius:10px;padding:16px}.ib img{width:100%;display:block;border:1px solid var(--line);margin:10px 0;-webkit-touch-callout:default}.ib button{width:100%}
-@media print{@page{size:A4;margin:10mm}html,body{background:#fff;margin:0;padding:0!important}header,footer,#imgbox,.actions,#msg,#arch,.bar,.prev,main>section:first-child{display:none!important}main{display:block;padding:0;max-width:none;margin:0}.sheet{box-shadow:none;padding:0;border-radius:0;width:190mm;zoom:var(--pz,1);break-inside:avoid;page-break-inside:avoid;overflow:hidden}}
+@media print{@page{size:A4;margin:10mm}html,body{background:#fff;margin:0;padding:0!important}header,footer,#imgbox,.actions,#msg,#arch,.bar,.prev,main>section:first-child{display:none!important}main{display:block;padding:0;max-width:none;margin:0}.sheet{box-shadow:none;padding:0;border-radius:0;width:190mm;zoom:var(--pz,1);break-inside:avoid;page-break-inside:avoid;overflow:hidden}#pvbox{display:none!important}body.parch main{display:none!important}body.parch #psheet{display:block!important}}
 footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
 </style>
 </head>
@@ -128,6 +129,8 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
   </div>
 </section>
 </main>
+<div id="pvbox" hidden><div class="ib"><p><b>Anteprima preventivo</b></p><div class="sheet" id="pvs"></div><div class="actions"><button id="pvp" type="button" class="primary">Ristampa</button><button id="pvx" type="button">Chiudi</button></div></div></div>
+<div class="sheet" id="psheet"></div>
 <div class="bar"><div class="bt"><small>Totale</small><b id="btot">€ 0,00</b></div><button id="bbtn" type="button">Stampa</button></div>
 <div id="imgbox" hidden><div class="ib"><p><b>Preventivo pronto</b><br>Tieni premuto sull'immagine e scegli <b>Salva</b> o <b>Condividi</b> per mandarla su WhatsApp.</p><img id="qimg" alt="Preventivo"><button id="ibx" type="button">Chiudi</button></div></div>
 <footer>Prezzo cliente = listino rivendita + IVA 22% + spedizione, secondo le regole interne Bellezza Studio. Combinazioni non presenti a listino vanno chieste in direzione.</footer>
@@ -238,7 +241,8 @@ function totals(){
   return{rows,ok,prodNet,ex,exd,lordo,disc,net,vat,ship,tot,dep,bal:tot-dep};
 }
 function romeDate(addDays){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).split('-').map(Number);const d=new Date(Date.UTC(p[0],p[1]-1,p[2]+(addDays||0)));return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()}
-function today(){return romeDate(0)}
+let DATE_OV=null;
+function today(){return DATE_OV||romeDate(0)}
 function validTxt(){return SCAD?`Preventivo valido fino al ${SCAD}.`:`Preventivo valido ${VALID} giorni dalla data di emissione (fino al ${romeDate(VALID)}).`}
 const scLab=()=>SC?(SC.t==='%'?`Sconto ${String(SC.v).replace('.',',')}%`:'Sconto'):'';
 const SVCT='Smontaggio, pulizia e sostituzione adesivo';
@@ -378,17 +382,24 @@ async function renderArch(){
     const sc=r.sconto&&r.sconto.v>0?` · sconto ${r.sconto.t==='%'?String(r.sconto.v).replace('.',',')+'%':eur(Math.round(r.sconto.v*100))}`:'';
     const k=esc(r.uid)+'|'+esc(r.id),srv=r.uid==='srv';
     return `<div class="ar"><div><b>${esc(r.cliente||'Senza nome')}</b><div class="m">${esc(r.date||'')}${r.sede?' · '+esc(r.sede):''} · ${esc(who)}</div><div class="m">${esc(desc)}</div><div class="m">Valido fino al ${esc(r.scad||'')}${esc(sc)}</div></div><div class="tt">${esc(eur(r.totale||0))}</div>
-    <div class="bt"><button type="button" data-open="${k}">Riapri</button>${srv?`<button type="button" data-edit="${k}">Modifica</button>`:`<button type="button" class="x" data-delq="${k}">Elimina</button>`}</div>
+    <div class="bt">${srv?`<button type="button" data-prev="${esc(r.id)}">Anteprima</button><button type="button" data-reprint="${esc(r.id)}">Ristampa</button><button type="button" data-edit="${k}">Modifica</button>`:`<button type="button" data-open="${k}">Riapri</button><button type="button" class="x" data-delq="${k}">Elimina</button>`}</div>
     ${srv&&EDIT===r.id?`<div class="ed" style="grid-column:1/-1;background:var(--bg);border-radius:10px;padding:12px;margin-top:6px">
       <div class="row"><div><label for="edd">Valido fino al</label><input id="edd" type="date" value="${esc(isoDate(r.scad))}"></div>
       <div><label for="edt">Sconto</label><select id="edt"><option value="">Nessuno</option><option value="%"${r.sconto&&r.sconto.t==='%'?' selected':''}>In percentuale (%)</option><option value="eur"${r.sconto&&r.sconto.t==='eur'?' selected':''}>In euro, IVA esclusa</option></select></div>
       <div><label for="edv">Valore sconto</label><input id="edv" inputmode="decimal" value="${r.sconto?esc(String(r.sconto.v).replace('.',',')):''}"></div>
       <div><label for="edp">Password</label><input id="edp" type="password" inputmode="numeric" autocomplete="current-password" value="${esc(APW)}"></div></div>
-      <div class="bt"><button type="button" class="primary" data-esave="${esc(r.id)}">Salva modifiche</button><button type="button" data-ecancel="1">Annulla</button><button type="button" class="x" data-delq="${k}">Elimina preventivo</button></div></div>`:''}</div>`}).join('');
+      <div class="bt"><button type="button" class="primary" data-esave="${esc(r.id)}">Salva modifiche</button><button type="button" data-eopen="${k}">Riapri e modifica tutto</button><button type="button" data-ecancel="1">Annulla</button><button type="button" class="x" data-delq="${k}">Elimina preventivo</button></div></div>`:''}</div>`}).join('');
 }
 $('alist').addEventListener('click',async e=>{
   const o=e.target.dataset.open,dq=e.target.dataset.delq,ed=e.target.dataset.edit,es=e.target.dataset.esave;
   if(ed){EDIT=ed.split('|')[1];renderArch();return}
+  const pv=e.target.dataset.prev,rp=e.target.dataset.reprint,eo=e.target.dataset.eopen;
+  if(pv||rp){const r=ARCH.find(x=>x.id===(pv||rp));if(!r)return;const h=sheetFor(r);
+    if(pv){$('pvs').innerHTML=h;$('pvbox').dataset.id=r.id;$('pvbox').hidden=false}else printArch(h);return}
+  if(eo){const pw=$('edp').value.trim();if(!pw){say('Inserisci la password per riaprire.',1);return}
+    try{const r=await fetch('/api/preventivi?check=1',{headers:{'x-password':pw},cache:'no-store'});if(r.status===401){say('Password errata.',1);return}if(!r.ok)throw 0}catch(err){say('Verifica non riuscita, riprova.',1);return}
+    APW=pw;try{sessionStorage.setItem('arch-pw',pw)}catch(err){}
+    EDIT=null;e.target.dataset.open=eo}
   if(e.target.dataset.ecancel){EDIT=null;renderArch();return}
   if(es){const pw=$('edp').value.trim(),dd=itDate($('edd').value),tp=$('edt').value,v=parseFloat(String($('edv').value).replace(/\./g,'').replace(',','.'));
     if(!pw){say('Inserisci la password per modificare.',1);return}
@@ -398,7 +409,8 @@ $('alist').addEventListener('click',async e=>{
       APW=pw;try{sessionStorage.setItem('arch-pw',pw)}catch(err){}
       const nr=(await r.json()).rec;ARCH=ARCH.map(x=>x.id===es?Object.assign({},nr,{uid:'srv'}):x);EDIT=null;renderArch();say('Preventivo aggiornato. Premi Riapri per ristamparlo.')}
     catch(err){say('Modifica non riuscita, riprova.',1)}return}
-  if(o){const [u,id]=o.split('|'),r=ARCH.find(x=>x.uid===u&&x.id===id);if(!r)return;
+  const o2=o||e.target.dataset.open;
+  if(o2){const [u,id]=o2.split('|'),r=ARCH.find(x=>x.uid===u&&x.id===id);if(!r)return;
     items=(r.items||[]).map(it=>Object.assign({},it));uid=items.reduce((a,it)=>Math.max(a,it.k||0),0);items.forEach(fixItem);
     $('sd').value=r.sede||'';$('cn').value=r.cliente||'';$('cp').value=r.tel||'';$('ce').value=r.email||'';$('exd').value=(r.extra&&r.extra.d)||'';$('exa').value=(r.extra&&r.extra.a)||'';$('nt').value=r.note||'';
     qid=(u===me||u==='srv')?id:null;SC=r.sconto&&r.sconto.v>0?{t:r.sconto.t,v:r.sconto.v}:null;SCAD=r.scad||null;refresh(true);window.scrollTo({top:0,behavior:'smooth'});say('Preventivo riaperto: le modifiche si salvano quando crei di nuovo il PDF o copi il testo.')}
@@ -445,13 +457,23 @@ let dl=null;const inClaude=!!(window.claude&&window.claude.use);
 if(!inClaude){$('prt').hidden=true;$('archBtn').hidden=false}else{$('bbtn').textContent='Scarica PDF';$('pdf').hidden=true}
 $('bbtn').onclick=()=>{(inClaude?$('pdf'):$('prt')).click()};
 
-$('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t,'stampato');
-  // misura il foglio a larghezza A4 e lo rimpicciolisce finché sta in una pagina
-  const sh=$('sheet'),mm=96/25.4,old=sh.getAttribute('style')||'';
-  sh.style.cssText='width:190mm;padding:0;box-shadow:none;position:absolute;left:-9999px;top:0';document.body.appendChild(sh.cloneNode(true)).id='measure';
-  const m=$('measure'),h=m.scrollHeight;m.remove();sh.setAttribute('style',old);
-  document.documentElement.style.setProperty('--pz',String(Math.max(.4,Math.min(1,(250*mm)/h)).toFixed(3)));
-  window.print()};
+// misura un foglio a larghezza A4 e lo rimpicciolisce finché sta in una pagina
+function fitZoom(html){const m=document.createElement('div');m.className='sheet';m.style.cssText='width:190mm;padding:0;box-shadow:none;position:absolute;left:-9999px;top:0';m.innerHTML=html;document.body.appendChild(m);
+  const h=m.scrollHeight;m.remove();document.documentElement.style.setProperty('--pz',String(Math.max(.4,Math.min(1,(250*96/25.4)/h)).toFixed(3)))}
+$('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t,'stampato');fitZoom($('sheet').innerHTML);window.print()};
+// anteprima/ristampa di un preventivo d'archivio senza toccare quello in lavorazione
+const FIELDS=['sd','cn','cp','ce','exd','exa','nt'];
+function sheetFor(r){
+  const bak={items,uid,qid,SC,SCAD,v:FIELDS.map(i=>$(i).value)};
+  items=(r.items||[]).map(it=>Object.assign({},it));items.forEach(fixItem);SC=r.sconto&&r.sconto.v>0?{t:r.sconto.t,v:r.sconto.v}:null;SCAD=r.scad||null;DATE_OV=r.date||null;
+  const vals=[r.sede||'',r.cliente||'',r.tel||'',r.email||'',(r.extra&&r.extra.d)||'',(r.extra&&r.extra.a)||'',r.note||''];FIELDS.forEach((i,n)=>$(i).value=vals[n]);
+  renderSheet();const h=$('sheet').innerHTML;
+  items=bak.items;uid=bak.uid;qid=bak.qid;SC=bak.SC;SCAD=bak.SCAD;DATE_OV=null;FIELDS.forEach((i,n)=>$(i).value=bak.v[n]);renderSheet();
+  return h}
+function printArch(h){$('psheet').innerHTML=h;fitZoom(h);document.body.classList.add('parch');
+  const done=()=>document.body.classList.remove('parch');window.addEventListener('afterprint',done,{once:true});window.print();setTimeout(()=>{if(!matchMedia('print').matches)done()},60000)}
+$('pvx').onclick=()=>{$('pvbox').hidden=true};
+$('pvp').onclick=()=>{$('pvbox').hidden=true;printArch($('pvs').innerHTML)};
 // alternativa al PDF dove il download non è permesso: immagine del preventivo da salvare/condividere
 async function showImg(){
   if(!window.html2canvas){say('Download non disponibile qui: usa “Copia testo per WhatsApp”.',1);return}

@@ -54,6 +54,9 @@ export default async function handler(req, res) {
       await save(rec);
       return res.status(200).json({ ok: true });
     }
+    if (req.method === 'GET' && req.query && req.query.check) {
+      return authorized(req) ? res.status(200).json({ ok: true }) : res.status(401).json({ error: 'password errata' });
+    }
     if (req.method === 'GET') {
       const out = []; let cursor;
       do {
