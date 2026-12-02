@@ -344,7 +344,7 @@ async function archiveSave(t,act){
   }catch(e){return false}
 }
 let archBusy=false,archAgain=false,APW='';
-try{APW=sessionStorage.getItem('arch-pw')||''}catch(e){}
+try{sessionStorage.removeItem('arch-pw')}catch(e){}
 async function loadSrv(){
   const box=$('alist');box.textContent='Caricamento archivio…';
   try{const r=await fetch('/api/preventivi',{headers:{'x-password':APW},cache:'no-store'});
@@ -366,7 +366,7 @@ async function loadArch(){
   }catch(e){done=true;box.textContent='Non riesco a leggere l\'archivio in questo momento.'}
   finally{clearTimeout(tm);archBusy=false;if(archAgain){archAgain=false;loadArch()}}
 }
-let EDIT=null;
+let EDIT=null,EDITOK=false;
 const isoDate=d=>{const p=String(d||'').split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:''};
 const itDate=d=>{const p=String(d||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''};
 async function renderArch(){
@@ -383,31 +383,34 @@ async function renderArch(){
     const k=esc(r.uid)+'|'+esc(r.id),srv=r.uid==='srv';
     return `<div class="ar"><div><b>${esc(r.cliente||'Senza nome')}</b><div class="m">${esc(r.date||'')}${r.sede?' · '+esc(r.sede):''} · ${esc(who)}</div><div class="m">${esc(desc)}</div><div class="m">Valido fino al ${esc(r.scad||'')}${esc(sc)}</div></div><div class="tt">${esc(eur(r.totale||0))}</div>
     <div class="bt">${srv?`<button type="button" data-prev="${esc(r.id)}">Anteprima</button><button type="button" data-reprint="${esc(r.id)}">Ristampa</button><button type="button" data-edit="${k}">Modifica</button>`:`<button type="button" data-open="${k}">Riapri</button><button type="button" class="x" data-delq="${k}">Elimina</button>`}</div>
-    ${srv&&EDIT===r.id?`<div class="ed" style="grid-column:1/-1;background:var(--bg);border-radius:10px;padding:12px;margin-top:6px">
+    ${srv&&EDIT===r.id?(EDITOK?`<div class="ed" style="grid-column:1/-1;background:var(--bg);border-radius:10px;padding:12px;margin-top:6px">
       <div class="row"><div><label for="edd">Valido fino al</label><input id="edd" type="date" value="${esc(isoDate(r.scad))}"></div>
       <div><label for="edt">Sconto</label><select id="edt"><option value="">Nessuno</option><option value="%"${r.sconto&&r.sconto.t==='%'?' selected':''}>In percentuale (%)</option><option value="eur"${r.sconto&&r.sconto.t==='eur'?' selected':''}>In euro, IVA esclusa</option></select></div>
-      <div><label for="edv">Valore sconto</label><input id="edv" inputmode="decimal" value="${r.sconto?esc(String(r.sconto.v).replace('.',',')):''}"></div>
-      <div><label for="edp">Password</label><input id="edp" type="password" inputmode="numeric" autocomplete="current-password" value="${esc(APW)}"></div></div>
-      <div class="bt"><button type="button" class="primary" data-esave="${esc(r.id)}">Salva modifiche</button><button type="button" data-eopen="${k}">Riapri e modifica tutto</button><button type="button" data-ecancel="1">Annulla</button><button type="button" class="x" data-delq="${k}">Elimina preventivo</button></div></div>`:''}</div>`}).join('');
+      <div><label for="edv">Valore sconto</label><input id="edv" inputmode="decimal" value="${r.sconto?esc(String(r.sconto.v).replace('.',',')):''}"></div></div>
+      <div class="bt"><button type="button" class="primary" data-esave="${esc(r.id)}">Salva modifiche</button><button type="button" data-eopen="${k}">Riapri e modifica tutto</button><button type="button" data-ecancel="1">Chiudi</button><button type="button" class="x" data-delq="${k}">Elimina preventivo</button></div></div>`
+    :`<div class="ed" style="grid-column:1/-1;background:var(--bg);border-radius:10px;padding:12px;margin-top:6px">
+      <label for="edp">Password per modificare</label><div class="row"><input id="edp" type="password" inputmode="numeric" autocomplete="off"><button type="button" class="primary" data-eauth="${esc(r.id)}">Conferma</button></div>
+      <div class="bt"><button type="button" data-ecancel="1">Annulla</button></div></div>`):''}</div>`}).join('');
 }
 $('alist').addEventListener('click',async e=>{
   const o=e.target.dataset.open,dq=e.target.dataset.delq,ed=e.target.dataset.edit,es=e.target.dataset.esave;
-  if(ed){EDIT=ed.split('|')[1];renderArch();return}
+  if(ed){EDIT=ed.split('|')[1];EDITOK=false;APW='';renderArch();setTimeout(()=>{const p=$('edp');if(p)p.focus()},0);return}
+  const ea=e.target.dataset.eauth;
+  if(ea){const pw=$('edp').value.trim();if(!pw){say('Inserisci la password.',1);return}
+    try{const r=await fetch('/api/preventivi?check=1',{headers:{'x-password':pw},cache:'no-store'});
+      if(r.status===401){$('edp').value='';say('Password errata: puoi solo vedere l\'anteprima o ristampare.',1);return}if(!r.ok)throw 0}
+    catch(err){say('Verifica non riuscita, riprova.',1);return}
+    APW=pw;EDITOK=true;say('');renderArch();return}
   const pv=e.target.dataset.prev,rp=e.target.dataset.reprint,eo=e.target.dataset.eopen;
   if(pv||rp){const r=ARCH.find(x=>x.id===(pv||rp));if(!r)return;const h=sheetFor(r);
     if(pv){$('pvs').innerHTML=h;$('pvbox').dataset.id=r.id;$('pvbox').hidden=false}else printArch(h);return}
-  if(eo){const pw=$('edp').value.trim();if(!pw){say('Inserisci la password per riaprire.',1);return}
-    try{const r=await fetch('/api/preventivi?check=1',{headers:{'x-password':pw},cache:'no-store'});if(r.status===401){say('Password errata.',1);return}if(!r.ok)throw 0}catch(err){say('Verifica non riuscita, riprova.',1);return}
-    APW=pw;try{sessionStorage.setItem('arch-pw',pw)}catch(err){}
-    EDIT=null;e.target.dataset.open=eo}
-  if(e.target.dataset.ecancel){EDIT=null;renderArch();return}
-  if(es){const pw=$('edp').value.trim(),dd=itDate($('edd').value),tp=$('edt').value,v=parseFloat(String($('edv').value).replace(/\./g,'').replace(',','.'));
-    if(!pw){say('Inserisci la password per modificare.',1);return}
+  if(eo){if(!EDITOK)return;EDIT=null;EDITOK=false;APW='';e.target.dataset.open=eo}
+  if(e.target.dataset.ecancel){EDIT=null;EDITOK=false;APW='';renderArch();return}
+  if(es){if(!EDITOK)return;const pw=APW,dd=itDate($('edd').value),tp=$('edt').value,v=parseFloat(String($('edv').value).replace(/\./g,'').replace(',','.'));
     if(tp&&!(v>0)){say('Inserisci il valore dello sconto.',1);return}
     try{const r=await fetch('/api/preventivi',{method:'PATCH',headers:{'Content-Type':'application/json','x-password':pw},body:JSON.stringify({id:es,scad:dd||undefined,sconto:tp?{t:tp,v}:null})});
       if(r.status===401){say('Password errata.',1);return}if(!r.ok)throw 0;
-      APW=pw;try{sessionStorage.setItem('arch-pw',pw)}catch(err){}
-      const nr=(await r.json()).rec;ARCH=ARCH.map(x=>x.id===es?Object.assign({},nr,{uid:'srv'}):x);EDIT=null;renderArch();say('Preventivo aggiornato. Premi Riapri per ristamparlo.')}
+      const nr=(await r.json()).rec;ARCH=ARCH.map(x=>x.id===es?Object.assign({},nr,{uid:'srv'}):x);EDIT=null;EDITOK=false;APW='';renderArch();say('Preventivo aggiornato: usa Ristampa per stamparlo.')}
     catch(err){say('Modifica non riuscita, riprova.',1)}return}
   const o2=o||e.target.dataset.open;
   if(o2){const [u,id]=o2.split('|'),r=ARCH.find(x=>x.uid===u&&x.id===id);if(!r)return;
@@ -415,9 +418,10 @@ $('alist').addEventListener('click',async e=>{
     $('sd').value=r.sede||'';$('cn').value=r.cliente||'';$('cp').value=r.tel||'';$('ce').value=r.email||'';$('exd').value=(r.extra&&r.extra.d)||'';$('exa').value=(r.extra&&r.extra.a)||'';$('nt').value=r.note||'';
     qid=(u===me||u==='srv')?id:null;SC=r.sconto&&r.sconto.v>0?{t:r.sconto.t,v:r.sconto.v}:null;SCAD=r.scad||null;refresh(true);window.scrollTo({top:0,behavior:'smooth'});say('Preventivo riaperto: le modifiche si salvano quando crei di nuovo il PDF o copi il testo.')}
   if(dq){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Conferma eliminazione';return}
-    const [u,id]=dq.split('|');try{if(u==='srv'){const pw=($('edp')&&$('edp').value.trim())||APW;const r=await fetch('/api/preventivi?id='+encodeURIComponent(id),{method:'DELETE',headers:{'x-password':pw}});if(r.status===401){say('Password errata.',1);return}if(!r.ok)throw 0;EDIT=null}else await db.doc('archivio/'+u+'/q/'+id).delete();ARCH=ARCH.filter(x=>!(x.uid===u&&x.id===id));if(qid===id)qid=null;renderArch()}catch(err){say('Eliminazione non riuscita.',1)}}
+    const [u,id]=dq.split('|');try{if(u==='srv'){if(!EDITOK){say('Serve la password.',1);return}const pw=APW;const r=await fetch('/api/preventivi?id='+encodeURIComponent(id),{method:'DELETE',headers:{'x-password':pw}});if(r.status===401){say('Password errata.',1);return}if(!r.ok)throw 0;EDIT=null;EDITOK=false;APW=''}else await db.doc('archivio/'+u+'/q/'+id).delete();ARCH=ARCH.filter(x=>!(x.uid===u&&x.id===id));if(qid===id)qid=null;renderArch()}catch(err){say('Eliminazione non riuscita.',1)}}
 });
 $('aq').addEventListener('input',()=>renderArch());
+$('alist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='edp'){const b=document.querySelector('[data-eauth]');if(b)b.click()}});
 $('archBtn').onclick=()=>{const a=$('arch');a.hidden=!a.hidden;if(!a.hidden){(inClaude?loadArch:loadSrv)();a.scrollIntoView({behavior:'smooth'})}};
 $('apgo').onclick=()=>{APW=$('apwi').value;loadSrv()};$('apwi').addEventListener('keydown',e=>{if(e.key==='Enter'){APW=$('apwi').value;loadSrv()}});$('asd').addEventListener('change',()=>renderArch());$('arf').onclick=()=>loadArch();
 function buildPdf(t){
