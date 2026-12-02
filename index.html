@@ -97,8 +97,8 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
 <section>
   <div class="sheet" id="sheet"></div>
   <div class="actions">
-    <button class="primary" id="pdf" type="button">Scarica PDF</button>
-    <button id="prt" type="button" hidden>Stampa</button>
+    <button class="primary" id="prt" type="button" hidden>Stampa</button>
+    <button id="pdf" type="button">Scarica PDF</button>
     <button id="prd" type="button" hidden>Stampa diretta</button>
     <button id="copy" type="button">Copia testo per WhatsApp</button>
     <button id="reset" type="button">Nuovo preventivo</button>
@@ -378,7 +378,7 @@ function layPdf(t,k){
   return{doc:d,fit:sy+sp(4.5)<=281};
 }
 let dl=null;const inClaude=!!(window.claude&&window.claude.use);
-if(!inClaude){$('prt').hidden=false;$('prd').hidden=false}
+if(!inClaude){$('prt').hidden=false;$('prd').hidden=false}else{$('pdf').classList.add('primary')}
 // stampa diretta: manda alla stampante lo stesso PDF A4 che si scarica
 $('prd').onclick=()=>{const t=check();if(!t)return;
   if(!window.jspdf){say('Il generatore PDF non è ancora caricato: riprova tra un attimo.',1);return}
