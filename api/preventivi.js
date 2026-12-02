@@ -1,16 +1,8 @@
-// Archivio preventivi: POST salva (dai collaboratori), GET/DELETE solo con password del titolare.
+// Archivio preventivi: POST salva, GET elenca, DELETE elimina (aperto, senza password su richiesta del titolare).
 import { put, list, get, del } from '@vercel/blob';
-import { timingSafeEqual } from 'node:crypto';
 
 const PREFIX = 'preventivi/';
 const okId = (s) => typeof s === 'string' && /^[a-z0-9]{6,40}$/.test(s);
-
-function authorized(req) {
-  const want = process.env.ARCHIVIO_PASSWORD || '';
-  const got = String(req.headers['x-password'] || '');
-  if (!want || got.length !== want.length) return false;
-  return timingSafeEqual(Buffer.from(got), Buffer.from(want));
-}
 
 async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -32,7 +24,6 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ok: true });
     }
-    if (!authorized(req)) return res.status(401).json({ error: 'password errata' });
     if (req.method === 'GET') {
       const out = []; let cursor;
       do {
