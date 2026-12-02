@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preventivi Extension</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: banco di lavoro del salone, preciso e calmo, nero-bianco-rosso Bellezza Studio
+   IDEA: il blocchetto preventivi del salone: a sinistra si sceglie, a destra si strappa il foglio
+   PICTURE: il foglio preventivo dal vivo, grande, che si aggiorna a ogni scelta
+   COLOUR and TYPE: bianco, nero inchiostro, rosso #c8102e come unico accento; Schibsted Grotesk
+   LAYOUT: due colonne (scelte | foglio), sotto 900px il foglio segue le scelte */
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ed,#121111);--panel:light-dark(#fff,#1d1c1b);--ink:light-dark(#141414,#f1efec);--mute:light-dark(#6b6865,#a5a19c);--line:light-dark(#dcd8d3,#33302e);--red:#c8102e;--redsoft:light-dark(#fbe9ec,#3a1419)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:#111;color:#fff;padding:18px max(4vw,16px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:4px solid var(--red)}
+header h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.05;font-weight:700}
+header span{color:#bbb;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;padding:24px max(4vw,16px) 48px;max-width:1280px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 12px}
+.chk{display:flex;align-items:center;gap:10px;margin:12px 0 0;color:var(--ink);font-size:15px}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--red)}
+button{font:inherit;font-weight:500;border-radius:8px;min-height:44px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.primary{background:var(--red);border-color:var(--red);color:#fff}
+.ghost{border-style:dashed;width:100%}
+.x{min-height:36px;padding:4px 12px;font-size:14px;color:var(--red)}
+.fixed{min-height:44px;display:flex;align-items:center;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;font-size:15px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.warn{font-size:13px;background:var(--redsoft);border-radius:6px;padding:8px 10px;margin:10px 0 0}
+.sheet{background:#fff;color:#141414;border-radius:4px;box-shadow:0 1px 0 #0001,0 12px 40px #0002;padding:clamp(18px,3vw,34px)}
+.sheet .brand{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #c8102e;padding-bottom:10px;gap:10px;flex-wrap:wrap}
+.sheet .brand b{font-size:24px;letter-spacing:.01em}
+.sheet .meta{font-size:13px;color:#555;text-align:right}
+.sheet h3{font-size:30px;line-height:1.05;margin:18px 0 4px}
+.sheet .to{color:#555;margin:0 0 16px}
+.it{border-top:1px solid #e3e0dc;padding:12px 0}
+.it .t{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.it .d{font-size:14px;color:#555}
+.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.tot{border-top:2px solid #141414;margin-top:6px;padding-top:10px}
+.tot div{display:flex;justify-content:space-between;padding:3px 0}
+.tot .big{font-size:26px;font-weight:700;border-top:1px solid #e3e0dc;margin-top:6px;padding-top:10px}
+.tot .big span:last-child{color:#c8102e}
+.sheet .notes{font-size:13px;color:#555;margin-top:14px;white-space:pre-wrap}
+.empty{color:#888;padding:30px 0;text-align:center}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.actions button{flex:1 1 180px}
+#msg{font-size:14px;margin-top:10px;min-height:20px}
+.sign{margin-top:22px;font-size:13px}.sl{display:grid;grid-template-columns:1fr 2fr;gap:18px;margin-top:30px}.sl span{border-top:1px solid #141414;padding-top:4px;color:#555}
+.alist{margin-top:12px}.ar{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.ar b{font-size:16px}.ar .m{font-size:13px;color:var(--mute)}.ar .tt{font-weight:700;white-space:nowrap;text-align:right}
+.ar .bt{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.ar .bt button{min-height:38px;padding:6px 12px;font-size:14px}
+#imgbox{position:fixed;inset:0;background:#000c;z-index:50;overflow:auto;padding:16px}.ib{max-width:620px;margin:0 auto;background:var(--panel);border-radius:10px;padding:16px}.ib img{width:100%;display:block;border:1px solid var(--line);margin:10px 0;-webkit-touch-callout:default}.ib button{width:100%}
+@media print{@page{size:A4;margin:12mm}body{background:#fff}header,footer,#imgbox,.actions,#msg,#arch,main>section:first-child{display:none!important}main{display:block;padding:0;max-width:none}.sheet{box-shadow:none;padding:0;border-radius:0}}
+footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
+</style>
+</head>
+<body>
+<header><img id="lg" alt="Bellezza Studio" style="height:40px;width:auto;align-self:center"><h1>Preventivi Extension</h1><span>Bellezza Studio · listino rivendita Hairdreams, edizione 01.09.2026</span></header>
+<main>
+<section>
+  <div class="card">
+    <h2>Cliente</h2>
+    <label for="sd">Sede Bellezza Studio</label>
+    <select id="sd"><option value="">Scegli la sede…</option><option>Rovereto</option><option>Trento</option><option>Milano</option></select>
+    <label for="cn">Nome e cognome (come va scritto nel preventivo)</label>
+    <input id="cn" autocomplete="off" placeholder="es. Rossi Maria">
+    <div class="row">
+      <div><label for="cp">Telefono (facoltativo)</label><input id="cp" inputmode="tel" autocomplete="off"></div>
+      <div><label for="ce">E-mail (facoltativa)</label><input id="ce" inputmode="email" autocomplete="off"></div>
+    </div>
+  </div>
+  <div id="items"></div>
+  <button class="ghost" id="add" type="button">+ Aggiungi un altro prodotto</button>
+  <div class="card" style="margin-top:16px">
+    <h2>Extra e condizioni</h2>
+    <p class="hint" style="margin-top:0">Spedizione € 19,82 sempre inclusa in ogni preventivo.</p>
+    <div class="row">
+      <div><label for="exd">Servizio extra (facoltativo)</label><input id="exd" placeholder="es. Tonalizzato su misura"></div>
+      <div><label for="exa">Importo extra, IVA esclusa (€)</label><input id="exa" inputmode="decimal" placeholder="0,00"></div>
+    </div>
+    <p class="hint">Su ogni preventivo: acconto 50% all'ordine, validità 15 giorni e spazio per la firma di accettazione.</p>
+    <label for="nt">Note per la cliente (facoltative)</label>
+    <textarea id="nt" rows="2"></textarea>
+  </div>
+</section>
+<section>
+  <div class="sheet" id="sheet"></div>
+  <div class="actions">
+    <button class="primary" id="pdf" type="button">Scarica PDF</button>
+    <button id="prt" type="button" hidden>Stampa</button>
+    <button id="copy" type="button">Copia testo per WhatsApp</button>
+    <button id="reset" type="button">Nuovo preventivo</button>
+  </div>
+  <div id="msg" role="status"></div>
+  <div class="card" id="arch" hidden style="margin-top:20px">
+    <h2>Archivio preventivi <span class="hint" style="margin:0">visibile solo a te</span></h2>
+    <div class="row">
+      <div><label for="aq">Cerca cliente</label><input id="aq" autocomplete="off"></div>
+      <div><label for="asd">Sede</label><select id="asd"><option value="">Tutte le sedi</option><option>Rovereto</option><option>Trento</option><option>Milano</option></select></div>
+    </div>
+    <div id="alist" class="alist"></div>
+    <button id="arf" type="button" style="margin-top:10px">Aggiorna archivio</button>
+  </div>
+</section>
+</main>
+<div id="imgbox" hidden><div class="ib"><p><b>Preventivo pronto</b><br>Tieni premuto sull'immagine e scegli <b>Salva</b> o <b>Condividi</b> per mandarla su WhatsApp.</p><img id="qimg" alt="Preventivo"><button id="ibx" type="button">Chiudi</button></div></div>
+<footer>Prezzo cliente = listino rivendita + IVA 22% + spedizione, secondo le regole interne Bellezza Studio. Combinazioni non presenti a listino vanno chieste in direzione.</footer>
+<script>
+{
+const LOGO_N='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAAB7CAMAAAAMjQRJAAAASFBMVEUBAQETExMTExMSEhLIDi30AgquCSHFDizHDy14BAn/AP+qAFX9AW+rECliYmK7Dyp6AHoAAP9xEiH///8AagAA/wC4DiuqVVXyMwtFAAAAGHRSTlMB8WKf6QYXoVsIAQMCXAKaAgFNAQIBzQOyvXQlAAAMD0lEQVR42u2dDZerKA+AbVJQWm17Z3b3/f//9AW/QCVA/GrvDDln79lRKTYPCQECLYosWbJkyZIlS5YsWbJkgayCjxdEpPkhZoSfwOhyweJBMLpcLhnSB/i6AAcwADOkj2CEASPLhvQBjAyHVQCznNkhkRwMo2xIn8GIgtQyypA+okOiIHX3fjEkCMu5jAhI+MshQa8AQvTg8hRQw2tgAOAvhuQFo8X5G85rKhh6xV/s7kgg1sjwlKCBqMk2I8gjFI8aIOiFdg6+qeiuvZkhhWKrMyi1A1UAfz043suQSC3A8a0YWjhIQoI8TnJQ4JsGKW0ASbwBmG4yQ4pA6j3eOcFDnnHYBgkypDwpkyFlSBlShpQhZUhRSDlw+Hsg5RD8gyGdtZiTIa2HNK7GPTKkT4V03oJbhrQOElBrGBnSGxdocSZnLre9AxJwY1Y4OMgF5iq6I/BTU7qQ+6F4qDIiqT9BSJghrS7A2AqirdQI/XzfJzm5XG7qwykpQz8Uki7wmNpKAGeYkk8LLSlrTbA+pe9cSIxqT4GETsoPdv0+kHYEgX6P1IIN8HhOzzXFtOS9fSDN643vhwJOeii7AAyvPU1wXLyYIdP+B0BSWobgD/drM7NRXBNMtsQdILHrDWeGeiplF+gh2aZOtHkcICEHUnJ+aXIUEmnWmyERybihas+CNO3yfRNt2Pk5aLejroI0KiDB5S0bs6OvAyEF8qXpt47rHDcWgDHZyXmLYfFn9FaPLt2m767MH48VkJIXLEajQ0+UGK9gNSS4hOqFMCRc9DNU2jO7AIxpn+AJpoe/vwdL6nrR1ZAWH5xucJMg8RBIfR7Not5Y6yBzCqnpMKS+BFABgf+LL/TdQer6prXuLu0ZoL8DprmedZDI9gMYrhepmJZan2EXoODNF+lgc+DAac9+U/0uMMn1rIKEAfrh1kHtACUDJXYBCMOD2TipG51CsR5SUBvFontM3BWwGRJGmk7A4xFb2un1GeR5x2iSPU4nHAZaWyAFn4rvPcZ4/7ACEsZ6ysAAAgOKpQogqwCEOzGc7kHqA5JiC6QikLwPmNipBVMp+JDgklwv+E9g4TSmcAFgNF3PRoge04agIHGVPSjBbmkdJE69mKbz0PZdpDqq4PsBs8FvgxSPWZMEd4MErHohRecQaUm8AhBJZzwCEoSDmNXaWguJxcgbCCOr52QXoI9LOhwSbFPWbpCYbcMHCViZN+wCEPlOxRGQ/P6u87zpspe7w0vC0kGg3qXOIRqCAisv8R2QiHRW3CHFdQ0krsN4RHWO4YkRukCRBsm2leMhwf7HM62AtPnoLvSsLPRVfXML0MvnznIkOqHocZCAWDTZnq2yAtJmA56niUQXzqgCEC1AxKFnQXrs4u1WQILdDypkH4iQWIAeKZxmSfsoawWkvVOI2DnViQWGFZwhHQiPhuQJ7/ZRFh8S7g3pIEOCRbaFtawjIeGnQML9DQnhwS3AX+GBFTuKNrk7/BmQDnJ24J+mB8yQPsfZYWjFMUNa6ex2OewyYXjyeyDtFjgc6eygOBcSUpDwL4fk813BLRFpBTCyFA1nTQv9BEheZwfRDKXZCy+mU0NDyMMhMfJTDoaEuxoSJCyWB0Jo9FAjPwKPXU/yTjLC4z2Q4LjIDiMajhfAd0BCGhJypjX3g8T4mrHtWb4VGGSFgp8ECbeNy5BeCefP3TE25ES6B28rQIazIyDByZAgkCGdrC247AWJ1zgwkhLuzV4AbgFMnno+ChJBg3WOF2AgU5e/nsTaNQW8YSyGcv2IAm+HRMLgTKjgfokorMbB9l0kpGABTM4YPQgSRk4Phy0Nem0iSmLjiIz8/QcpB5oTldjmCxweJ0KiG65dwPhe6ew2pXQlTmchc84Ogun8RAFMBnEIJIgkaqbUCeHE+7XJkUmdKdfZBSMcsgAmLx7jAYt+kLBnLmn9a89dFcBYGwXuegMGXCxZAHlfeF9LiszkQwql4A6ITQn7q/dMQySnFhh68IUJeDlxFjy6/Tx+6hqEp3G2bH1JeDMsuD9yBoGwny6Aye1yd0gJK2KRbbGAuHXPbNgWqC3bGN35Fgq0Id3ZeRsD2UK+d++TklYtg5QgGi2HMjohQdHMzaxJvmuZPxJj5DsjIDRsgT1+mufhbOGGIvUolOm2z7SDbzDlaPJHOPXQ0fbD/Y2u2DkOsEjXJpx3vACmHYDBO2TGPSvCk9Ni9ZuyJgCT09dglgsY6DbAUSgAdY86KQhwXb14IfYJBg6hiRVAcp0UPKdq9ZtCClYCLLpnfUyOvOP+Oh/njB8MPAlJp1iuOrQGWDupHuP0F3cXI04bkOdcn6TMPd/PY05aJysH3vuRkJ4pvQIShWnHQ7rWQwK/RjD9AFWMCP8XgWGh9LCqHv22a1tlsdiSTdwMNo/4cXeA0Q3RwC3g3w/sO+ENkr5VsXbvVfThd/zq81gv7lUvIDeFgp5pB+Sc/Zdl1dmc2wuc/1PlGdI+BbLs8WvW/LOLs9rOpgRHF8iS5e8SIURWwjGKva3TrLjdbrNP0v/c5lez7CFqbfNflGshZWv6IAf1j+ealFmj22C04rEGKWRnBO7F/kkvQiWkKpRSX1/6H2WfELKpGiUXpISqXyobWIpTU1II5VV55YFUhCHJQjalkUo/obrPL2TVX9J3xeT5utZcM6WgFdlmPG3PxrSMsptGzroWUY+UauHxj9r+yquRUhOWFlJ3SThwpf6o0dJqlWlQkO51bZQrdfuuHZ0bV6cbf6dWpSbdfzHYUl3PQrib0XutS14HIgMk0ZgPu5YTS2qtyFQtzXtkY6IcXW8AVVVN/d2rKJqh7Qun9f9j+hkh+0jg33kAp/2jft4xGzlWJHUdlZRTFP+2V4Xf2X6Wx1FiItKRpBspBSbXXXNpug6kLJ+N9XwGxPPa2UNZqR6StintAXUB48ea6tloX+hqV42fdZ1Dkl0/1Rjgo4cTonkaYzU3GmHdqlT+1076biJ+faG9aOQixOt+q29W6rsj7o0bdb0mbkyuG9GXjFhIqrk6UrbxXOvHClGNl5+qqP8MTPsHC9GB0LgGK9AIy+vk4wZITsGqr6G1zsp9vmzG8GHy2je/1AnKIJV0d6/X5rlPjVyUNofeXEqnp28h3QettpdV1/qFDQksJNFDMjcnxF1Iavy4AZL2mgOjvvJrKftg8ANFTg3xBOkdixJDzKXV2QXIA6SXcXCD7nQT79ydiahHS7JKHyGJ4cMqEtJoSbqFjI831jsq0Yfx50vA1+mpkqo8W5o5pGvPyIRZom86o1rbbkfRkFR/7z5eEqXH3ZWDrbY1qPsISRaNBW66LPU8XSPtAI7yeLK4i6kjP0OesleHmFbehgj9i916JT6tB9KjmqW7k3NIZWVRWkjCCfhE2+04n9DY/k3qCP/rv9M10rYeJShItaieZ2MqO4vReu3nBkobIgyQ/vRq1UCHQMOFNHQoDiTr0URFBQ7XwaHeHUuSwoVUFF/PNzASNKQ2ElVNda5I+zoGkh699Mr/z7GksV+vBhdlAwfTibkuqvOHtk9yOhkCkrw7j1vgbdOR1dnSmHmxpCnOhA6f+GMyNvBeF3ZkIGt35PjVBr9D36QtSQ3hTFGVZAhuZQzBDaQhYCitwS4sqe5DcOUG+V01zTCGEsObh7Ti/86C0oXzx2zE5ExOBSzpnTH6NGpurCXZENlC0kHavAedRHfVbJwkbVQhx/mLoqbGSW8MsevIlEc7reybD5gsIyzGxFQJznUT343TAybqU06UoKNka1/j6oQU3Yxe35U9Hc9pZpfMNeNAnSBymGhvJjW0X1q2c+Nd5ZNpKeF/bUpJRcL1sC7+JHo7K8oR4vJsJol53dGF7Cbu2hk0uRzC9V1YYaeLiu550TrQqrEKFWIsINoPnWldmjJEDV3lTuPxfx1KSSrhelhHHz5xqGdFOjet9JT2zDnfVDs9rm4Tu6+NT7+/Xvf7/+T829Wy6/VedyXv08b5knqeZh4yFarvJeoiz4KHMLkja/8NX+6CSMhriDYQN83l9cosaEtqW7+2Dj1ht7jZ3pq1/3trLHdpZmrlooARfV3/z8ws2yneueXd6z4gy0t+K3Mchlu+i5TtDAU85YTf+ujKs2TJ8lPk/53Lkg7JR7StAAAAAElFTkSuQmCC',LOGO_B='data:image/png;base64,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';
+document.getElementById('lg').src=LOGO_B;
+const VAT=22,SHIP=1982,SVC=750,VALID=15; // SVC: € 15 a panino = € 7,50 a tape singola
+const L5=['20','30','40','50','60'],L7=['15','25','35','45','55'];
+// prezzi rivendita per unità in centesimi (ciocca o tape singola); null = non a listino
+const C=[
+ {id:'s5mm',cat:'Ciocche 5-Stelle',line:'Mini Micro | Comfort Point',fams:{'Colori standard':[480,530,610,1030,null],'Permanente | Bicolor | Mesciate':[580,630,710,1130,null]},len:L5,u:'c'},
+ {id:'s5ul',cat:'Ciocche 5-Stelle',line:'Ultra | Medium | Normal | Strandies',fams:{'Colori standard':[500,550,650,1100,null],'Permanente | Bicolor | Mesciate':[590,650,740,1200,null],'Root Shadow (Ultra | Medium | Strandies)':[null,640,720,1160,1600]},len:L5,u:'c'},
+ {id:'s7mm',cat:'Ciocche 7-Stelle',line:'Mini Micro | Comfort Point',fams:{'Colori standard':[480,560,730,990,1410],'Toni biondi':[510,590,770,1030,1440],'Permanente | Extra Straight | Bicolor | Mesciate':[580,650,830,1090,1510]},len:L7,u:'c'},
+ {id:'s7nu',cat:'Ciocche 7-Stelle',line:'Nano / Ultra | Medium | Normal',fams:{'Colori standard':[520,590,850,1090,1570],'Toni biondi':[560,620,890,1120,1610],'Permanente | Extra Straight | Bicolor | Mesciate':[620,690,950,1180,1670]},len:L7,u:'c',star:'15 cm disponibile solo in Normal'},
+ {id:'s7on',cat:'Ciocche 7-Stelle',line:'Ondulazione naturale (CP | Nano / Ultra | Medium)',fams:{'Natural Wavy | Medium Wavy | Curly':[1140,1680,3050]},len:['short','middle','long'],u:'c'},
+ {id:'tq',cat:'Quikkies',line:'Quikkies',fams:{'Colori standard':[1570,2060,2290,3010,null],'Root Shadow':[null,2220,2450,3170,null]},len:L5,u:'q'}
+];
+// unità di vendita: nome, n. tape singole, equivalenza
+const U={
+ c:[['ciocche',1]],
+ q:[['doppie (panini)',2],['singole',1],['confezioni da 3 panini',6]],
+ s:[['singole',1],['confezioni da 10',10]],
+ i:[['singole',1],['doppie (sandwich)',2],['confezioni da 2 sandwich',4]]
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=c=>{const n=Math.abs(c),i=String(Math.floor(n/100)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (c<0?'− ':'')+'€ '+i+','+String(n%100).padStart(2,'0')};
+const lenTxt=l=>/^\d+$/.test(l)?l+' cm':l;
+let items=[],uid=0,qid=null,db=null,usr=null,me=null,owner=false,ARCH=[];
+function newItem(){return{k:++uid,id:'s5mm',fam:'Colori standard',len:'50',col:'',unit:0,qty:25,svc:true}}
+function prod(it){return C.find(c=>c.id===it.id)}
+function calc(it){
+  const p=prod(it),arr=p.fams[it.fam]||[],i=p.len.indexOf(it.len),pu=i<0?null:arr[i];
+  const u=U[p.u][it.unit]||U[p.u][0],q=Math.max(0,Math.round(+it.qty||0)),singles=q*u[1];
+  const svc=0; // smontaggio Quikkies: solo nota informativa, non nel totale
+  return{p,pu,u,q,singles,net:pu==null?null:pu*singles,svc};
+}
+function conv(r){
+  const s=r.singles;
+  if(r.p.u==='c')return s+' ciocche';
+  if(r.p.u==='q'){const pan=s/2,cf=s/6;return `${s} tape singole = ${fmtN(pan)} panini = ${fmtN(cf)} confezioni`}
+  if(r.p.u==='s')return `${s} Secrets singole = ${fmtN(s/10)} confezioni`;
+  return `${s} tape singole = ${fmtN(s/2)} sandwich = ${fmtN(s/4)} confezioni`;
+}
+const fmtN=n=>Number.isInteger(n)?String(n):n.toLocaleString('it-IT',{maximumFractionDigits:2});
+const mz=q=>`${q/25} ${q===25?'mazzetto':'mazzetti'} · ${q} ciocche`,mzs=q=>`${q/25} · ${q} ciocche`;
+const CATS=[...new Set(C.map(c=>c.cat))];
+// select solo se c'è più di una scelta; altrimenti valore fisso
+function fld(lab,f,list,sel){
+  if(list.length===1)return `<div><label>${esc(lab)}</label><div class="fixed">${esc(list[0][1])}</div></div>`;
+  return `<div><label>${esc(lab)}</label><select data-f="${f}">${list.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+}
+function opts(list,sel,lab){return list.map((v,i)=>`<option value="${esc(lab?i:v)}"${(lab?i:v)==sel?' selected':''}>${esc(lab?lab(v):v)}</option>`).join('')}
+function renderItems(){
+  $('items').innerHTML=items.map((it,n)=>{
+    const p=prod(it),fams=Object.keys(p.fams),arr=p.fams[it.fam]||[];
+    const lens=p.len.filter((l,i)=>arr[i]!=null);
+    const r=calc(it),w=warnHtml(it);
+    if(r.pu==null)w=`<div class="warn">${esc(lenTxt(it.len))} non è a listino per ${esc(p.line)} – ${esc(it.fam)}. Scegli un'altra lunghezza o chiedi il prezzo in direzione.</div>`;
+    else if(p.u==='c'&&r.q%25)w=`<div class="warn">Le ciocche si ordinano in mazzetti da 25: ${r.q} non è un multiplo di 25.</div>`;
+    else if(p.u==='q'&&r.singles%6)w=`<div class="warn">Quantità non a confezioni intere (1 confezione = 3 panini): verifica il minimo d'ordine.</div>`;
+    return `<div class="card" data-k="${it.k}">
+     <h2>Prodotto ${n+1}${items.length>1?`<button class="x" data-del="${it.k}" type="button">Rimuovi</button>`:''}</h2>
+     <div class="row">
+      ${fld('Tipologia','cat',CATS.map(c=>[c,c]),p.cat)}
+      ${fld('Linea','id',C.filter(c=>c.cat===p.cat).map(c=>[c.id,c.line]),it.id)}
+     </div>
+     <div class="row">
+      ${fld('Famiglia colore','fam',fams.map(f=>[f,f]),it.fam)}
+      ${fld('Lunghezza','len',lens.map(l=>[l,lenTxt(l)]),it.len)}
+     </div>
+     <div class="row">
+      <div><label>Codice colore</label><input data-f="col" value="${esc(it.col)}" placeholder="es. 47 oppure 2719 (RS08AS)"></div>
+      ${p.u==='c'?`<div><label>Mazzetti da 25</label><select data-f="qty">${Array.from({length:16},(_,i)=>(i+1)*25).map(q=>`<option value="${q}"${q==it.qty?' selected':''}>${mzs(q)}</option>`).join('')}</select></div>`:`<div><label>Quantità</label><input data-f="qty" type="number" min="1" step="1" inputmode="numeric" value="${esc(it.qty)}"></div>`}
+      ${U[p.u].length>1?fld('Unità','unit',U[p.u].map((u,i)=>[i,u[0]]),it.unit):''}
+     </div>
+     <p class="hint">${esc(conv(r))}${r.pu!=null?' · listino '+esc(eur(r.pu))+(p.u==='c'?' a ciocca':' a tape singola'):''}</p>${p.u==='q'?`<p class="hint">Nel preventivo comparirà la nota informativa su smontaggio, pulizia e sostituzione adesivo (€ 15,00 a panino), non inclusa nel totale.</p>`:''}<div class="wbox">${w}</div></div>`;
+  }).join('');
+}
+function warnHtml(it){
+  const p=prod(it),r=calc(it);let w='';
+  if(r.pu==null)w=`<div class="warn">${esc(lenTxt(it.len))} non è a listino per ${esc(p.line)} – ${esc(it.fam)}. Scegli un'altra lunghezza o chiedi il prezzo in direzione.</div>`;
+  else if(r.q<=0)w=`<div class="warn">Inserisci una quantità.</div>`;
+  else if(p.u==='c'&&r.q%25)w=`<div class="warn">Le ciocche si ordinano in mazzetti da 25: ${r.q} non è un multiplo di 25.</div>`;
+  else if(p.u==='q'&&r.singles%6)w=`<div class="warn">Quantità non a confezioni intere (1 confezione = 3 panini): verifica il minimo d'ordine.</div>`;
+  if(p.star&&it.len===p.len[0]&&r.pu!=null)w+=`<p class="hint">${esc(p.star)}.</p>`;
+  return w;
+}
+function fixItem(it){
+  const p=prod(it);
+  if(!p.fams[it.fam])it.fam=Object.keys(p.fams)[0];
+  const arr=p.fams[it.fam];
+  if(p.len.indexOf(it.len)<0||arr[p.len.indexOf(it.len)]==null){const i=arr.findIndex(v=>v!=null);it.len=p.len[i]}
+  if(!U[p.u][it.unit])it.unit=0;
+  if(p.u==='c')it.qty=Math.min(400,Math.max(25,Math.round((+it.qty||25)/25)*25));
+}
+function parseEur(s){const v=parseFloat(String(s).replace(/\./g,'').replace(',','.'));return isFinite(v)&&v>0?Math.round(v*100):0}
+function totals(){
+  const rows=items.map(calc),ok=rows.every(r=>r.net!=null&&r.q>0);
+  const prodNet=ok?rows.reduce((a,r)=>a+r.net+r.svc,0):null;
+  const ex=parseEur($('exa').value),exd=$('exd').value.trim();
+  if(!ok)return{rows,ok};
+  const net=prodNet+ex,vat=Math.round(net*VAT/100),ship=SHIP,tot=net+vat+ship;
+  const dep=Math.round(tot/2);
+  return{rows,ok,prodNet,ex,exd,net,vat,ship,tot,dep,bal:dep==null?null:tot-dep};
+}
+function romeDate(addDays){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).split('-').map(Number);const d=new Date(Date.UTC(p[0],p[1]-1,p[2]+(addDays||0)));return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear()}
+function today(){return romeDate(0)}
+function validTxt(){return `Preventivo valido ${VALID} giorni dalla data di emissione (fino al ${romeDate(VALID)}).`}
+const SVCT='Smontaggio, pulizia e sostituzione adesivo';
+const svcLine=r=>`${fmtN(r.singles/2)} panini × € 15,00`;
+const QNOTE='Nota informativa: per le Quikkies, smontaggio, pulizia e sostituzione dell\'adesivo costano € 15,00 a panino (non inclusi in questo preventivo).';
+const hasQ=()=>items.some(it=>prod(it).u==='q');
+function allNotes(){return [hasQ()?QNOTE:'',$('nt').value.trim(),validTxt()].filter(Boolean)}
+function itemDesc(it,r){
+  const col=it.col.trim();
+  return{title:`Extension Hairdreams ${r.p.line}`,
+    lines:[`${r.p.cat} · ${it.fam}${col?' · colore '+col:''}`,`Lunghezza ${lenTxt(it.len)} · ${r.p.u==='c'?mz(r.q):r.p.u==='q'?fmtN(r.singles/2)+' panini ('+r.singles+' tape singole = '+fmtN(r.singles/6)+' confezioni)':r.q+' '+r.u[0]+' ('+conv(r)+')'}`]};
+}
+// unisce righe dello stesso prodotto (linea, famiglia, lunghezza, unità) con colori diversi
+function groups(t){
+  const g=[];
+  t.rows.forEach((r,i)=>{const it=items[i],k=[it.id,it.fam,it.len,r.u[0]].join('|');let x=g.find(y=>y.k===k);
+    if(!x){x={k,r,it,q:0,singles:0,net:0,cols:[]};g.push(x)}
+    x.q+=r.q;x.singles+=r.singles;x.net+=r.net;x.cols.push({c:it.col.trim(),q:r.q})});
+  return g.map(x=>{
+    if(x.cols.length===1){const d=itemDesc(x.it,x.r);return{title:d.title,lines:d.lines,net:x.net}}
+    const r=Object.assign({},x.r,{q:x.q,singles:x.singles}),u=r.u[0];
+    const same=x.cols.every(c=>c.q===x.cols[0].q),named=x.cols.map(c=>c.c||'da scegliere');
+    const colLine=same?`Colori ${named.join(', ')} · ${x.cols[0].q} ${u} per colore`:'Colori '+x.cols.map((c,i)=>`${named[i]} (${c.q})`).join(', ');
+    return{title:`Extension Hairdreams ${r.p.line}`,lines:[`${r.p.cat} · ${x.it.fam}`,`Lunghezza ${lenTxt(x.it.len)} · ${r.q} ${u} in totale${r.p.u!=='c'?' ('+conv(r)+')':''}`,colLine],net:x.net};
+  });
+}
+function renderSheet(){
+  const t=totals(),name=$('cn').value.trim(),ph=$('cp').value.trim(),em=$('ce').value.trim();
+  const contact=[ph,em].filter(Boolean).join(' · ');
+  let h=`<div class="brand"><img src="${LOGO_N}" alt="Bellezza Studio" style="height:44px;width:auto"><div class="meta">${$('sd').value?'Sede di '+esc($('sd').value)+'<br>':''}Preventivo<br>${esc(today())}</div></div>
+  <h3>${name?esc(name):'<span style="color:#aaa">Nome cliente</span>'}</h3><p class="to">${contact?esc(contact):'&nbsp;'}</p>`;
+  if(!t.ok){$('sheet').innerHTML=h+`<div class="empty">Completa i prodotti: c'è una combinazione non a listino o una quantità a zero.</div>`;return t}
+  h+=groups(t).map(d=>`<div class="it"><div class="t"><span>${esc(d.title)}</span><span class="n">${eur(d.net)}</span></div>${d.lines.map(l=>`<div class="d">${esc(l)}</div>`).join('')}</div>`).join('');
+  if(t.ex)h+=`<div class="it"><div class="t"><span>${esc(t.exd||'Servizio extra')}</span><span class="n">${eur(t.ex)}</span></div></div>`;
+  h+=`<div class="tot"><div><span>Imponibile</span><span class="n">${eur(t.net)}</span></div><div><span>IVA 22%</span><span class="n">${eur(t.vat)}</span></div>${t.ship?`<div><span>Spedizione</span><span class="n">${eur(t.ship)}</span></div>`:''}<div class="big"><span>Totale</span><span class="n">${eur(t.tot)}</span></div>
+  <div><span>Acconto 50% all'ordine</span><span class="n">${eur(t.dep)}</span></div><div><span>Saldo a fine lavoro</span><span class="n">${eur(t.bal)}</span></div></div>`;
+  h+=allNotes().map(n=>`<div class="notes">${esc(n)}</div>`).join('')+`<div class="sign"><b>Per accettazione</b><div class="sl"><span>Data</span><span>Firma della cliente</span></div></div>`;
+  $('sheet').innerHTML=h;return t;
+}
+function save(){try{localStorage.setItem('bs-prev',JSON.stringify({items,uid,qid,sd:$('sd').value,f:['cn','cp','ce','exd','exa','nt'].map(i=>$(i).value)}))}catch(e){}}
+function refresh(full){if(full)renderItems();renderSheet();save()}
+$('items').addEventListener('change',e=>{
+  const f=e.target.dataset.f,card=e.target.closest('[data-k]');if(!f||!card||f==='col'||(f==='qty'&&e.target.tagName!=='SELECT'))return;
+  const it=items.find(x=>x.k==card.dataset.k);
+  it[f]=f==='unit'?+e.target.value:f==='svc'?e.target.checked:e.target.value;
+  if(f==='cat'){it.id=C.find(c=>c.cat===e.target.value).id;delete it.cat}
+  if(f==='cat'||f==='id'){it.unit=0;it.qty=prod(it).u==='c'?25:6;it.svc=true}
+  fixItem(it);refresh(true);
+});
+$('items').addEventListener('input',e=>{
+  const f=e.target.dataset.f,card=e.target.closest('[data-k]');if(!card||(f!=='col'&&f!=='qty'))return;
+  const it=items.find(x=>x.k==card.dataset.k);it[f]=e.target.value;
+  const hint=card.querySelector('.hint');const r=calc(it);if(hint&&f==='qty')hint.textContent=conv(r)+(r.pu!=null?' · listino '+eur(r.pu)+(r.p.u==='c'?' a ciocca':' a tape singola'):'');
+  if(f==='qty')card.querySelector('.wbox').innerHTML=warnHtml(it);
+  refresh(false);
+});
+$('items').addEventListener('click',e=>{const k=e.target.dataset.del;if(k){items=items.filter(x=>x.k!=k);refresh(true)}});
+$('add').onclick=()=>{items.push(newItem());refresh(true)};
+['cn','cp','ce','exd','exa','nt','sd'].forEach(i=>$(i).addEventListener('input',()=>refresh(false)));$('sd').addEventListener('change',()=>refresh(false));
+$('reset').onclick=()=>{qid=null;['cn','cp','ce','exd','exa','nt'].forEach(i=>$(i).value='');items=[newItem()];refresh(true);say('Pronto per un nuovo preventivo.')};
+function say(s,bad){$('msg').textContent=s;$('msg').style.color=bad?'var(--red)':'var(--mute)'}
+function check(){const t=totals();if(!$('sd').value){say('Scegli la sede.',1);return null}if(!$('cn').value.trim()){say('Inserisci il nome della cliente.',1);return null}if(!t.ok){say('Completa i prodotti prima di creare il preventivo.',1);return null}return t}
+function waText(t){
+  const L=[`*Preventivo Bellezza Studio${$('sd').value?' – '+$('sd').value:''}* – ${today()}`,`Cliente: ${$('cn').value.trim()}`,''];
+  groups(t).forEach(d=>L.push(`*${d.title}*`,...d.lines,`Importo: ${eur(d.net)}`,''));
+  if(t.ex)L.push(`${t.exd||'Servizio extra'}: ${eur(t.ex)}`,'');
+  L.push(`Imponibile: ${eur(t.net)}`,`IVA 22%: ${eur(t.vat)}`);if(t.ship)L.push(`Spedizione: ${eur(t.ship)}`);
+  L.push(`*Totale: ${eur(t.tot)}*`);
+  L.push(`Acconto 50% all'ordine: ${eur(t.dep)}`,`Saldo a fine lavoro: ${eur(t.bal)}`);
+  allNotes().forEach(n=>L.push('',n));
+  return L.join('\n');
+}
+$('copy').onclick=async()=>{const t=check();if(!t)return;let ok=false;try{await navigator.clipboard.writeText(waText(t));ok=true}catch(e){}
+  const sv=await archiveSave(t);say(ok?'Testo copiato: incollalo nella chat WhatsApp.'+(sv&&owner?' Salvato in archivio.':''):'Copia non riuscita su questo dispositivo: usa il PDF.',!ok)};
+// ---- archivio (db): ogni utente scrive solo il suo ramo, solo il titolare legge tutto
+async function archiveSave(t){
+  if(!db||!me)return false;
+  try{
+    if(!qid){qid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);save()}
+    const rec={ts:Date.now(),date:today(),scad:romeDate(VALID),sede:$('sd').value,cliente:$('cn').value.trim(),tel:$('cp').value.trim(),email:$('ce').value.trim(),
+      righe:groups(t).map(g=>({title:g.title,lines:g.lines,net:g.net})),imponibile:t.net,iva:t.vat,sped:t.ship,totale:t.tot,acconto:t.dep,saldo:t.bal,
+      extra:{d:$('exd').value,a:$('exa').value},note:$('nt').value,items:JSON.parse(JSON.stringify(items)),by:me};
+    await db.doc('archivio/'+me).set({ts:rec.ts});
+    await db.doc('archivio/'+me+'/q/'+qid).set(rec);
+    if(owner)loadArch();
+    return true;
+  }catch(e){return false}
+}
+let archBusy=false,archAgain=false;
+async function loadArch(){
+  if(!db)return;if(archBusy){archAgain=true;return}archBusy=true;
+  const box=$('alist');if(!ARCH.length)box.textContent='Caricamento archivio…';
+  let done=false;const tm=setTimeout(()=>{if(!done&&!ARCH.length)box.textContent='Archivio non raggiungibile al momento: riprova con “Aggiorna archivio”.'},10000);
+  try{
+    const us=await db.collection('archivio').get(),all=[];
+    for(const u of us.docs){const qs=await db.collection('archivio/'+u.id+'/q').get();qs.docs.forEach(x=>{const d=x.data();if(d)all.push(Object.assign({},d,{uid:u.id,id:x.id}))})}
+    all.sort((a,b)=>(b.ts||0)-(a.ts||0));ARCH=all;done=true;await renderArch();
+  }catch(e){done=true;box.textContent='Non riesco a leggere l\'archivio in questo momento.'}
+  finally{clearTimeout(tm);archBusy=false;if(archAgain){archAgain=false;loadArch()}}
+}
+async function renderArch(){
+  const q=$('aq').value.trim().toLowerCase(),sd=$('asd').value;
+  const list=ARCH.filter(r=>(!q||String(r.cliente||'').toLowerCase().includes(q))&&(!sd||r.sede===sd));
+  let ps={};try{if(usr)ps=await usr.profiles([...new Set(list.map(r=>r.by).filter(Boolean))])}catch(e){}
+  const box=$('alist');
+  if(!ARCH.length){box.textContent='Nessun preventivo salvato. I preventivi si salvano quando crei il PDF o copi il testo.';return}
+  if(!list.length){box.textContent='Nessun preventivo trovato con questi filtri.';return}
+  box.innerHTML=`<p class="hint">${list.length} preventivi · totale ${esc(eur(list.reduce((a,r)=>a+(r.totale||0),0)))}</p>`+list.map(r=>{
+    const who=r.by===me?'te':((ps[r.by]&&ps[r.by].name)||'un collaboratore');
+    const desc=(r.righe||[]).map(g=>g.title.replace('Extension Hairdreams ','')).join(' + ');
+    return `<div class="ar"><div><b>${esc(r.cliente||'Senza nome')}</b><div class="m">${esc(r.date||'')}${r.sede?' · '+esc(r.sede):''} · creato da ${esc(who)}</div><div class="m">${esc(desc)}</div></div><div class="tt">${esc(eur(r.totale||0))}</div>
+    <div class="bt"><button type="button" data-open="${esc(r.uid)}|${esc(r.id)}">Riapri</button><button type="button" class="x" data-delq="${esc(r.uid)}|${esc(r.id)}">Elimina</button></div></div>`}).join('');
+}
+$('alist').addEventListener('click',async e=>{
+  const o=e.target.dataset.open,dq=e.target.dataset.delq;
+  if(o){const [u,id]=o.split('|'),r=ARCH.find(x=>x.uid===u&&x.id===id);if(!r)return;
+    items=(r.items||[]).map(it=>Object.assign({},it));uid=items.reduce((a,it)=>Math.max(a,it.k||0),0);items.forEach(fixItem);
+    $('sd').value=r.sede||'';$('cn').value=r.cliente||'';$('cp').value=r.tel||'';$('ce').value=r.email||'';$('exd').value=(r.extra&&r.extra.d)||'';$('exa').value=(r.extra&&r.extra.a)||'';$('nt').value=r.note||'';
+    qid=(u===me)?id:null;refresh(true);window.scrollTo({top:0,behavior:'smooth'});say('Preventivo riaperto: le modifiche si salvano quando crei di nuovo il PDF o copi il testo.')}
+  if(dq){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Conferma eliminazione';return}
+    const [u,id]=dq.split('|');try{await db.doc('archivio/'+u+'/q/'+id).delete();ARCH=ARCH.filter(x=>!(x.uid===u&&x.id===id));if(qid===id)qid=null;renderArch()}catch(err){say('Eliminazione non riuscita.',1)}}
+});
+$('aq').addEventListener('input',()=>renderArch());$('asd').addEventListener('change',()=>renderArch());$('arf').onclick=()=>loadArch();
+function buildPdf(t){
+  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),W=210,M=18,R=W-M;
+  const red=[200,16,46];let y=22;
+  d.addImage(LOGO_N,'PNG',M,y-12,50,50*164/560);
+  d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(90);d.text('Preventivo',R,y-5,{align:'right'});if($('sd').value)d.text('Sede di '+$('sd').value,R,y-10,{align:'right'});d.text(today(),R,y,{align:'right'});
+  y+=4;d.setDrawColor(...red);d.setLineWidth(1);d.line(M,y,R,y);
+  y+=14;d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(22);d.text(d.splitTextToSize($('cn').value.trim(),R-M),M,y);
+  const contact=[$('cp').value.trim(),$('ce').value.trim()].filter(Boolean).join('  ·  ');
+  y+=7;d.setFont('helvetica','normal');d.setFontSize(11);d.setTextColor(90);if(contact){d.text(contact,M,y);y+=4}
+  y+=6;
+  const row=(title,lines,amt)=>{d.setDrawColor(220);d.setLineWidth(.3);d.line(M,y,R,y);y+=7;d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(12);
+    const tl=d.splitTextToSize(title,R-M-40);d.text(tl,M,y);d.text(amt,R,y,{align:'right'});y+=tl.length*5.2;
+    d.setFont('helvetica','normal');d.setFontSize(10.5);d.setTextColor(85);lines.forEach(l=>{const s=d.splitTextToSize(l,R-M-40);d.text(s,M,y);y+=s.length*4.8});y+=3};
+  groups(t).forEach(x=>row(x.title,x.lines,eur(x.net)));
+  if(t.ex)row(t.exd||'Servizio extra',[],eur(t.ex));
+  d.setDrawColor(20);d.setLineWidth(.6);d.line(M,y,R,y);y+=8;
+  const line=(a,b,big)=>{d.setFont('helvetica',big?'bold':'normal');d.setFontSize(big?16:11.5);d.setTextColor(20);d.text(a,M,y);if(big)d.setTextColor(...red);d.text(b,R,y,{align:'right'});y+=big?9:6.5};
+  line('Imponibile',eur(t.net));line('IVA 22%',eur(t.vat));if(t.ship)line('Spedizione',eur(t.ship));
+  y+=2;d.setDrawColor(220);d.setLineWidth(.3);d.line(M,y-4,R,y-4);y+=3;line('Totale',eur(t.tot),1);
+  line("Acconto 50% all'ordine",eur(t.dep));line('Saldo a fine lavoro',eur(t.bal));
+  y+=4;d.setFont('helvetica','normal');d.setFontSize(10.5);d.setTextColor(70);allNotes().forEach(n=>{const s=d.splitTextToSize(n,R-M);d.text(s,M,y);y+=s.length*4.8+2});
+  if(y>238){d.addPage();y=20}
+  let sy=Math.max(y+16,246);d.setTextColor(20);d.setFont('helvetica','bold');d.setFontSize(11);d.text('Per accettazione',M,sy);
+  sy+=16;d.setDrawColor(20);d.setLineWidth(.3);d.line(M,sy,M+50,sy);d.line(M+62,sy,R,sy);
+  d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(90);d.text('Data',M,sy+4.5);d.text('Firma della cliente',M+62,sy+4.5);
+  d.setFontSize(9);d.setTextColor(140);d.text('Bellezza Studio – Extension Hairdreams',W/2,285,{align:'center'});
+  return d;
+}
+let dl=null;const inClaude=!!(window.claude&&window.claude.use);
+if(!inClaude){$('prt').hidden=false}
+$('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t);window.print()};
+// alternativa al PDF dove il download non è permesso: immagine del preventivo da salvare/condividere
+async function showImg(){
+  if(!window.html2canvas){say('Download non disponibile qui: usa “Copia testo per WhatsApp”.',1);return}
+  say('Preparo l\'immagine del preventivo…');
+  try{const c=await html2canvas($('sheet'),{scale:2,backgroundColor:'#ffffff',logging:false});
+    $('qimg').src=c.toDataURL('image/jpeg',.92);$('imgbox').hidden=false;say('Il download PDF non è disponibile su questo dispositivo: ecco il preventivo come immagine.')}
+  catch(e){say('Non riesco a creare il file qui: usa “Copia testo per WhatsApp”.',1)}
+}
+$('ibx').onclick=()=>{$('imgbox').hidden=true};
+$('pdf').onclick=async()=>{
+  const t=check();if(!t)return;
+  if(!window.jspdf){say('Il generatore PDF non è ancora caricato: riprova tra un attimo.',1);return}
+  archiveSave(t).then(v=>{if(v&&owner)say(($('msg').textContent||'')+' Salvato in archivio.')});
+  const doc=buildPdf(t),fn='Preventivo '+$('cn').value.trim().replace(/[\\/:*?"<>|]+/g,'')+'.pdf';
+  window.__lastPdf=doc;
+  if(!dl){if(inClaude){await showImg()}else{try{doc.save(fn);say('PDF scaricato: '+fn)}catch(e){await showImg()}}return}
+  try{await dl.save({filename:fn,data:doc.output('arraybuffer')});say('PDF salvato: '+fn)}
+  catch(e){const c=e&&e.code;if(c==='declined'){say('Download annullato.',1);return}if(c==='rate_limited'){say('Attendi un attimo e riprova.',1);return}await showImg()}
+};
+// avvio
+try{const s=JSON.parse(localStorage.getItem('bs-prev')||'null');if(s&&s.items&&s.items.length){items=s.items;uid=s.uid||items.length;qid=s.qid||null;['cn','cp','ce','exd','exa','nt'].forEach((i,n)=>$(i).value=s.f[n]||'');$('sd').value=s.sd||''}}catch(e){}
+if(!items.length)items=[newItem()];
+items.forEach(fixItem);refresh(true);
+if(window.claude&&window.claude.use){
+  window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
+  (async()=>{try{usr=await window.claude.use('user');db=await window.claude.use('db');
+    if(usr){owner=!!(await usr.isOwner());me=await usr.id()}
+    if(owner&&db){$('arch').hidden=false;loadArch()}}catch(e){}})();
+}
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</body>
+</html>
