@@ -75,7 +75,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
 </style>
 </head>
 <body>
-<header><img id="lg" alt="Bellezza Studio" style="height:34px;width:auto"><h1>Preventivi<br>Extension</h1></header>
+<header><img id="lg" alt="Bellezza Studio" style="height:34px;width:auto"><div style="display:flex;align-items:center;gap:12px"><h1>Preventivi<br>Extension</h1><button id="archBtn" type="button" hidden style="min-height:40px;padding:6px 12px;background:transparent;color:#fff;border:1px solid #444;font-size:14px">Archivio</button></div></header>
 <main>
 <section>
   <div class="card">
@@ -116,12 +116,15 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
   <div id="msg" role="status"></div>
   <div class="card" id="arch" hidden style="margin-top:20px">
     <h2>Archivio preventivi <span class="hint" style="margin:0">visibile solo a te</span></h2>
+    <div id="apw" hidden><label for="apwi">Password archivio</label><div class="row"><input id="apwi" type="password" autocomplete="current-password"><button id="apgo" type="button" class="primary">Entra</button></div></div>
+    <div id="abody">
     <div class="row">
       <div><label for="aq">Cerca cliente</label><input id="aq" autocomplete="off"></div>
       <div><label for="asd">Sede</label><select id="asd"><option value="">Tutte le sedi</option><option>Rovereto</option><option>Trento</option><option>Milano</option></select></div>
     </div>
     <div id="alist" class="alist"></div>
     <button id="arf" type="button" style="margin-top:10px">Aggiorna archivio</button>
+    </div>
   </div>
 </section>
 </main>
@@ -319,7 +322,7 @@ function makeRec(t,act){
     extra:{d:$('exd').value,a:$('exa').value},note:$('nt').value,items:JSON.parse(JSON.stringify(items))};
 }
 async function archiveSave(t,act){
-  if(!inClaude){try{const r=await fetch('/api/preventivi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rec:makeRec(t,act)})});return r.ok}catch(e){return false}}
+  if(!inClaude){try{const r=await fetch('/api/preventivi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rec:makeRec(t,act)})});if(r.ok&&APW&&!$('arch').hidden)loadSrv();return r.ok}catch(e){return false}}
   if(!db||!me)return false;
   try{
     if(!qid){qid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);save()}
@@ -332,8 +335,20 @@ async function archiveSave(t,act){
     return true;
   }catch(e){return false}
 }
-let archBusy=false,archAgain=false;
+let archBusy=false,archAgain=false,APW='';
+try{APW=sessionStorage.getItem('arch-pw')||''}catch(e){}
+async function loadSrv(){
+  const box=$('alist');box.textContent='Caricamento archivio…';
+  try{const r=await fetch('/api/preventivi',{headers:{'x-password':APW},cache:'no-store'});
+    if(r.status===401){APW='';$('apw').hidden=false;$('abody').hidden=true;say('Password archivio errata.',1);return}
+    if(!r.ok)throw 0;
+    ARCH=((await r.json()).items||[]).map(x=>Object.assign({},x,{uid:'srv'}));
+    try{sessionStorage.setItem('arch-pw',APW)}catch(e){}
+    $('apw').hidden=true;$('abody').hidden=false;renderArch();
+  }catch(e){box.textContent='Archivio non raggiungibile al momento: riprova con “Aggiorna archivio”.'}
+}
 async function loadArch(){
+  if(!inClaude)return loadSrv();
   if(!db)return;if(archBusy){archAgain=true;return}archBusy=true;
   const box=$('alist');if(!ARCH.length)box.textContent='Caricamento archivio…';
   let done=false;const tm=setTimeout(()=>{if(!done&&!ARCH.length)box.textContent='Archivio non raggiungibile al momento: riprova con “Aggiorna archivio”.'},10000);
@@ -349,12 +364,12 @@ async function renderArch(){
   const list=ARCH.filter(r=>(!q||String(r.cliente||'').toLowerCase().includes(q))&&(!sd||r.sede===sd));
   let ps={};try{if(usr)ps=await usr.profiles([...new Set(list.map(r=>r.by).filter(Boolean))])}catch(e){}
   const box=$('alist');
-  if(!ARCH.length){box.textContent='Nessun preventivo salvato. I preventivi si salvano quando crei il PDF o copi il testo.';return}
+  if(!ARCH.length){box.textContent='Nessun preventivo salvato. I preventivi si salvano quando li stampi, scarichi o copi.';return}
   if(!list.length){box.textContent='Nessun preventivo trovato con questi filtri.';return}
   box.innerHTML=`<p class="hint">${list.length} preventivi · totale ${esc(eur(list.reduce((a,r)=>a+(r.totale||0),0)))}</p>`+list.map(r=>{
-    const who=r.by===me?'te':((ps[r.by]&&ps[r.by].name)||'un collaboratore');
+    const who=r.uid==='srv'?(r.azione||'salvato'):(r.by===me?'creato da te':'creato da '+((ps[r.by]&&ps[r.by].name)||'un collaboratore'));
     const desc=(r.righe||[]).map(g=>g.title.replace('Extension Hairdreams ','')).join(' + ');
-    return `<div class="ar"><div><b>${esc(r.cliente||'Senza nome')}</b><div class="m">${esc(r.date||'')}${r.sede?' · '+esc(r.sede):''} · creato da ${esc(who)}</div><div class="m">${esc(desc)}</div></div><div class="tt">${esc(eur(r.totale||0))}</div>
+    return `<div class="ar"><div><b>${esc(r.cliente||'Senza nome')}</b><div class="m">${esc(r.date||'')}${r.sede?' · '+esc(r.sede):''} · ${esc(who)}</div><div class="m">${esc(desc)}</div></div><div class="tt">${esc(eur(r.totale||0))}</div>
     <div class="bt"><button type="button" data-open="${esc(r.uid)}|${esc(r.id)}">Riapri</button><button type="button" class="x" data-delq="${esc(r.uid)}|${esc(r.id)}">Elimina</button></div></div>`}).join('');
 }
 $('alist').addEventListener('click',async e=>{
@@ -362,11 +377,13 @@ $('alist').addEventListener('click',async e=>{
   if(o){const [u,id]=o.split('|'),r=ARCH.find(x=>x.uid===u&&x.id===id);if(!r)return;
     items=(r.items||[]).map(it=>Object.assign({},it));uid=items.reduce((a,it)=>Math.max(a,it.k||0),0);items.forEach(fixItem);
     $('sd').value=r.sede||'';$('cn').value=r.cliente||'';$('cp').value=r.tel||'';$('ce').value=r.email||'';$('exd').value=(r.extra&&r.extra.d)||'';$('exa').value=(r.extra&&r.extra.a)||'';$('nt').value=r.note||'';
-    qid=(u===me)?id:null;refresh(true);window.scrollTo({top:0,behavior:'smooth'});say('Preventivo riaperto: le modifiche si salvano quando crei di nuovo il PDF o copi il testo.')}
+    qid=(u===me||u==='srv')?id:null;refresh(true);window.scrollTo({top:0,behavior:'smooth'});say('Preventivo riaperto: le modifiche si salvano quando crei di nuovo il PDF o copi il testo.')}
   if(dq){if(e.target.dataset.sure!=='1'){e.target.dataset.sure='1';e.target.textContent='Conferma eliminazione';return}
-    const [u,id]=dq.split('|');try{await db.doc('archivio/'+u+'/q/'+id).delete();ARCH=ARCH.filter(x=>!(x.uid===u&&x.id===id));if(qid===id)qid=null;renderArch()}catch(err){say('Eliminazione non riuscita.',1)}}
+    const [u,id]=dq.split('|');try{if(u==='srv'){const r=await fetch('/api/preventivi?id='+encodeURIComponent(id),{method:'DELETE',headers:{'x-password':APW}});if(!r.ok)throw 0}else await db.doc('archivio/'+u+'/q/'+id).delete();ARCH=ARCH.filter(x=>!(x.uid===u&&x.id===id));if(qid===id)qid=null;renderArch()}catch(err){say('Eliminazione non riuscita.',1)}}
 });
-$('aq').addEventListener('input',()=>renderArch());$('asd').addEventListener('change',()=>renderArch());$('arf').onclick=()=>loadArch();
+$('aq').addEventListener('input',()=>renderArch());
+$('archBtn').onclick=()=>{const a=$('arch');a.hidden=!a.hidden;if(!a.hidden){if(APW)loadSrv();else{$('apw').hidden=false;$('abody').hidden=true;$('apwi').focus()}a.scrollIntoView({behavior:'smooth'})}};
+$('apgo').onclick=()=>{APW=$('apwi').value;loadSrv()};$('apwi').addEventListener('keydown',e=>{if(e.key==='Enter'){APW=$('apwi').value;loadSrv()}});$('asd').addEventListener('change',()=>renderArch());$('arf').onclick=()=>loadArch();
 function buildPdf(t){
   // prova scale decrescenti finché tutto sta in una sola pagina A4
   for(const k of [1,.92,.85,.78,.72,.66,.6,.55,.5]){const r=layPdf(t,k);if(r.fit)return r.doc}
@@ -400,7 +417,7 @@ function layPdf(t,k){
   return{doc:d,fit:sy+sp(4.5)<=281};
 }
 let dl=null;const inClaude=!!(window.claude&&window.claude.use);
-if(!inClaude){$('prt').hidden=true}else{$('bbtn').textContent='Scarica PDF';$('pdf').hidden=true}
+if(!inClaude){$('prt').hidden=true;$('archBtn').hidden=false}else{$('bbtn').textContent='Scarica PDF';$('pdf').hidden=true}
 $('bbtn').onclick=()=>{(inClaude?$('pdf'):$('prt')).click()};
 
 $('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t,'stampato');
