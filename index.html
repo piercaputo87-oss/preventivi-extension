@@ -99,6 +99,7 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
   <div class="actions">
     <button class="primary" id="pdf" type="button">Scarica PDF</button>
     <button id="prt" type="button" hidden>Stampa</button>
+    <button id="prd" type="button" hidden>Stampa diretta</button>
     <button id="copy" type="button">Copia testo per WhatsApp</button>
     <button id="reset" type="button">Nuovo preventivo</button>
   </div>
@@ -377,7 +378,15 @@ function layPdf(t,k){
   return{doc:d,fit:sy+sp(4.5)<=281};
 }
 let dl=null;const inClaude=!!(window.claude&&window.claude.use);
-if(!inClaude){$('prt').hidden=false}
+if(!inClaude){$('prt').hidden=false;$('prd').hidden=false}
+// stampa diretta: manda alla stampante lo stesso PDF A4 che si scarica
+$('prd').onclick=()=>{const t=check();if(!t)return;
+  if(!window.jspdf){say('Il generatore PDF non è ancora caricato: riprova tra un attimo.',1);return}
+  archiveSave(t);const url=URL.createObjectURL(buildPdf(t).output('blob'));
+  let f=$('pfr');if(f)f.remove();f=document.createElement('iframe');f.id='pfr';
+  f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print();say('Preventivo inviato alla stampa.')}catch(e){window.open(url,'_blank');say('Si è aperto il PDF: premi Stampa.')}};
+  f.src=url;document.body.appendChild(f)};
 $('prt').onclick=async()=>{const t=check();if(!t)return;archiveSave(t);
   // misura il foglio a larghezza A4 e lo rimpicciolisce finché sta in una pagina
   const sh=$('sheet'),mm=96/25.4,old=sh.getAttribute('style')||'';
