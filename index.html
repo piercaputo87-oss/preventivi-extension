@@ -32,6 +32,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0f0f0f;color:#fff;padding:12px max(4vw,16px) calc(14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
 .bar .bt{flex:1}.bar small{display:block;font-size:12px;color:#bdb9b4}.bar b{font-size:26px;font-weight:800;white-space:nowrap}
 .bar button{border:0;background:var(--red);color:#fff;font-weight:700;font-size:17px;border-radius:12px;padding:0 26px;height:52px}
+.ph{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:16px;margin:4px 2px 10px}
+.addrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.rsum{font-size:13px;color:var(--mute);font-weight:400;margin-left:8px}
 .prev{font-size:13px;color:var(--mute);margin:16px 0 8px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
@@ -91,8 +94,9 @@ footer{font-size:12px;color:var(--mute);text-align:center;padding:0 16px 30px}
       <div><label for="ce">E-mail (facoltativa)</label><input id="ce" inputmode="email" autocomplete="off"></div>
     </div>
   </div>
+  <div class="ph"><span class="h2l"><span class="num">2</span>Prodotti</span><span class="hint" style="margin:0" id="nrows"></span></div>
   <div id="items"></div>
-  <button class="ghost" id="add" type="button">+ Aggiungi un altro colore o prodotto</button>
+  <div class="addrow"><button class="primary" id="add" type="button">+ Aggiungi riga</button><button class="ghost" id="addc" type="button">+ Stesso prodotto, altro colore</button></div>
   <div class="card" style="margin-top:16px">
     <h2><span class="h2l"><span class="num">3</span>Extra e note</span></h2>
     <p class="hint" style="margin-top:0">Spedizione € 19,82 sempre inclusa in ogni preventivo.</p>
@@ -194,7 +198,7 @@ function renderItems(){
     else if(p.u==='c'&&r.q%25)w=`<div class="warn">Le ciocche si ordinano in mazzetti da 25: ${r.q} non è un multiplo di 25.</div>`;
     else if(p.u==='q'&&r.singles%6)w=`<div class="warn">Quantità non a confezioni intere (1 confezione = 3 panini): verifica il minimo d'ordine.</div>`;
     return `<div class="card" data-k="${it.k}">
-     <h2><span class="h2l"><span class="num">2</span>Prodotto${items.length>1?' '+(n+1):''}</span>${items.length>1?`<button class="x" data-del="${it.k}" type="button">Rimuovi</button>`:''}</h2>
+     <h2><span class="h2l">Riga ${n+1}<span class="rsum">${esc(rowSum(it,r))}</span></span>${items.length>1?`<button class="x" data-del="${it.k}" type="button">Rimuovi</button>`:''}</h2>
      <div class="row">
       ${fld('Tipologia','cat',CATS.map(c=>[c,c]),p.cat)}
       ${fld('Linea','id',C.filter(c=>c.cat===p.cat).map(c=>[c.id,c.line]),it.id)}
@@ -265,8 +269,11 @@ function groups(t){
     if(x.cols.length===1){const d=itemDesc(x.it,x.r);return{title:d.title,lines:d.lines,net:x.net}}
     const r=Object.assign({},x.r,{q:x.q,singles:x.singles}),u=r.u[0];
     const same=x.cols.every(c=>c.q===x.cols[0].q),named=x.cols.map(c=>c.c||'da scegliere');
-    const colLine=same?`Colori ${named.join(', ')} · ${x.cols[0].q} ${u} per colore`:'Colori '+x.cols.map((c,i)=>`${named[i]} (${c.q})`).join(', ');
-    return{title:`Extension Hairdreams ${r.p.line}`,lines:[`${r.p.cat} · ${x.it.fam}`,`Lunghezza ${lenTxt(x.it.len)} · ${r.q} ${u} in totale${r.p.u!=='c'?' ('+conv(r)+')':''}`,colLine],net:x.net};
+    const qq=r.p.u==='q';
+    const per=c=>qq?fmtN(c.q*r.u[1]/2)+' panini':c.q+' '+u;
+    const colLine=same?`Colori ${named.join(', ')} · ${per(x.cols[0])} per colore`:'Colori '+x.cols.map((c,i)=>`${named[i]} (${per(c)})`).join(', ');
+    const tot=qq?`${fmtN(r.singles/2)} panini in totale (${r.singles} tape singole = ${fmtN(r.singles/6)} confezioni)`:`${r.q} ${u} in totale${r.p.u!=='c'?' ('+conv(r)+')':''}`;
+    return{title:`Extension Hairdreams ${r.p.line}`,lines:[`${r.p.cat} · ${x.it.fam}`,`Lunghezza ${lenTxt(x.it.len)} · ${tot}`,colLine],net:x.net};
   });
 }
 function renderSheet(){
@@ -283,7 +290,7 @@ function renderSheet(){
   $('sheet').innerHTML=h;return t;
 }
 function save(){try{localStorage.setItem('bs-prev',JSON.stringify({items,uid,qid,SC,SCAD,sd:$('sd').value,f:['cn','cp','ce','exd','exa','nt'].map(i=>$(i).value)}))}catch(e){}}
-function refresh(full){if(full)renderItems();const t=renderSheet();save();
+function refresh(full){if(full)renderItems();$('nrows').textContent=items.length>1?items.length+' righe':'';const t=renderSheet();save();
   document.querySelectorAll('#sdb [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===$('sd').value));
   $('btot').textContent=t&&t.ok?eur(t.tot):'—'}
 $('items').addEventListener('change',e=>{
@@ -304,7 +311,11 @@ $('items').addEventListener('input',e=>{
 $('items').addEventListener('click',e=>{const k=e.target.dataset.del;if(k){items=items.filter(x=>x.k!=k);refresh(true);return}
   const st=e.target.closest('[data-step]');if(st){const card=st.closest('[data-k]'),it=items.find(x=>x.k==card.dataset.k);it.qty=Math.min(400,Math.max(25,(+it.qty||25)+25*(+st.dataset.step)));refresh(true)}});
 $('sdb').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;$('sd').value=b.dataset.s;refresh(false)});
-$('add').onclick=()=>{const last=items[items.length-1],n=newItem();if(last){n.id=last.id;n.fam=last.fam;n.len=last.len;n.unit=last.unit;n.qty=last.qty}items.push(n);refresh(true)};
+// nuova riga libera (altra tipologia o lunghezza) oppure copia della precedente con altro colore
+$('add').onclick=()=>{items.push(newItem());refresh(true);scrollLast()};
+$('addc').onclick=()=>{const last=items[items.length-1],n=newItem();if(last){n.id=last.id;n.fam=last.fam;n.len=last.len;n.unit=last.unit;n.qty=last.qty}items.push(n);refresh(true);scrollLast()};
+function scrollLast(){const c=$('items').lastElementChild;if(c){c.scrollIntoView({behavior:'smooth',block:'start'});const i=c.querySelector('[data-f=col]');if(i&&$('addc'))setTimeout(()=>i.focus({preventScroll:true}),300)}}
+function rowSum(it,r){const p=r.p;return `${p.cat==='Quikkies'?'Quikkies':p.cat.replace('Ciocche ','')} · ${lenTxt(it.len)} · ${p.u==='c'?it.qty+' ciocche':fmtN(r.singles/2)+' panini'}`}
 ['cn','cp','ce','exd','exa','nt','sd'].forEach(i=>$(i).addEventListener('input',()=>refresh(false)));$('sd').addEventListener('change',()=>refresh(false));
 $('reset').onclick=()=>{qid=null;SC=null;SCAD=null;['cn','cp','ce','exd','exa','nt'].forEach(i=>$(i).value='');items=[newItem()];refresh(true);say('Pronto per un nuovo preventivo.')};
 function say(s,bad){$('msg').textContent=s;$('msg').style.color=bad?'var(--red)':'var(--mute)';if(bad)$('msg').scrollIntoView({block:'center',behavior:'smooth'})}
